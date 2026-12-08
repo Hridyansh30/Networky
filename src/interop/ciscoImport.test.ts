@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runningConfig } from '../cli/runningConfig';
 import { EXAMPLES } from '../model/examples';
-import { resetNetworkConfig } from '../model/ops';
+import { resetNetworkConfig, setSwitchport } from '../model/ops';
 import type { Topology } from '../model/types';
 import { ciscoExporter, deviceConfig } from './ciscoExport';
 import { importCiscoConfig, IMPORT_LIMITS } from './ciscoImport';
@@ -25,6 +25,18 @@ describe('round trip: export, wipe, import gives the same configuration', () => 
       for (const d of network(topology)) expect(runningConfig(r.topology, d.id)).toEqual(runningConfig(topology, d.id));
     });
   }
+});
+
+describe('round trip keeps trunk settings', () => {
+  it('a trunk with an allowed list, native VLAN and a remembered access VLAN', () => {
+    const { topology, layout } = EXAMPLES.find((e) => e.name.startsWith('VLAN lab'))!.build();
+    const s1 = byName(topology, 'S1');
+    const uplink = s1.interfaceIds.find((id) => topology.interfaces[id].name === 'GigabitEthernet0/1')!;
+    const t = setSwitchport(topology, uplink, { mode: 'trunk', accessVlan: 30, nativeVlan: 99, allowedVlans: [10, 20] });
+
+    const r = importCiscoConfig(resetNetworkConfig(t, s1.id), layout, deviceConfig(t, s1.id).join('\n'), merge);
+    expect(r.topology.interfaces[uplink].switchport).toEqual({ mode: 'trunk', accessVlan: 30, nativeVlan: 99, allowedVlans: [10, 20] });
+  });
 });
 
 describe('importing a real "show running-config" paste', () => {

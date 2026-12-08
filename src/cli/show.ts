@@ -5,7 +5,7 @@ import { prefixToMask } from '../model/ip';
 import { ciscoMac, interfaceStatus, type DataTable, aclTable, arpTable, dhcpBindings, interfacesBrief, ipv6Neighbors, ipv6Routes, ipv6Table, macTable, natTable, ospfNeighbors, stpTable, vlanTable } from '../inspect/tables';
 import { switchportOf } from '../model/ops';
 import type { Command, RunContext } from './ios';
-import { table } from './parse';
+import { formatVlanList, table } from './parse';
 
 const EXEC = ['user', 'exec'] as const;
 
@@ -62,7 +62,7 @@ function trunks(c: RunContext): string[] {
   if (!tr.length) return ['No trunk ports'];
   return table(['Port', 'Mode', 'Encapsulation', 'Status', 'Native vlan', 'Vlans allowed'], tr.map((i) => {
     const sp = switchportOf(i);
-    return [i.name, 'on', '802.1q', interfaceStatus(sim(c), i).protocol === 'up' ? 'trunking' : 'not-trunking', String(sp.nativeVlan), sp.allowedVlans?.join(',') ?? '1-4094'];
+    return [i.name, 'on', '802.1q', interfaceStatus(sim(c), i).protocol === 'up' ? 'trunking' : 'not-trunking', String(sp.nativeVlan), sp.allowedVlans ? formatVlanList(sp.allowedVlans) : '1-4094'];
   }));
 }
 

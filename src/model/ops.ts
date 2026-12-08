@@ -297,7 +297,10 @@ export function setSwitchport(t: Topology, interfaceId: string, sp: SwitchportCo
   if (sp.allowedVlans && !sp.allowedVlans.every(isVlan)) throw new TopologyError(`VLAN ids run from ${VLAN_MIN} to ${VLAN_MAX}`);
   return produce(t, (draft) => {
     const clean: SwitchportConfig = { mode: sp.mode, accessVlan: sp.accessVlan, nativeVlan: sp.nativeVlan };
-    if (sp.mode === 'trunk' && sp.allowedVlans) clean.allowedVlans = [...new Set(sp.allowedVlans)].sort((a, b) => a - b);
+    // Keep the trunk list on an access port too: IOS stores every switchport
+    // setting independently, and 'show run' lists 'allowed vlan' BEFORE
+    // 'switchport mode trunk', so a pasted config sets it while still access.
+    if (sp.allowedVlans) clean.allowedVlans = [...new Set(sp.allowedVlans)].sort((a, b) => a - b);
     draft.interfaces[interfaceId].switchport = clean;
   });
 }

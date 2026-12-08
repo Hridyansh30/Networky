@@ -93,6 +93,19 @@ export function parseVlanList(s: string): number[] | null {
   return out;
 }
 
+/** [1,2,3,5,7,8] -> "1-3,5,7-8", [] -> "none": how IOS prints a VLAN list (the inverse of parseVlanList). */
+export function formatVlanList(vlans: readonly number[]): string {
+  if (!vlans.length) return 'none';
+  const out: string[] = [];
+  for (let i = 0; i < vlans.length; i++) {
+    let j = i;
+    while (j + 1 < vlans.length && vlans[j + 1] === vlans[j] + 1) j++;
+    out.push(j === i ? String(vlans[i]) : `${vlans[i]}-${vlans[j]}`);
+    i = j;
+  }
+  return out.join(',');
+}
+
 /** Fixed-width text table, the way IOS prints show commands. */
 export function table(headers: string[], rows: (string | number)[][]): string[] {
   const widths = headers.map((h, c) => Math.max(h.length, ...rows.map((r) => String(r[c] ?? '').length)));

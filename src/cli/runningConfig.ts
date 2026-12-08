@@ -4,6 +4,7 @@
 import { formatRule } from '../model/acl';
 import { prefixToMask, formatIPv4, parseIPv4 } from '../model/ip';
 import { switchportOf } from '../model/ops';
+import { formatVlanList } from './parse';
 import type { Device, Interface, Topology } from '../model/types';
 
 const wildcard = (prefixLength: number) => formatIPv4((~parseIPv4(prefixToMask(prefixLength))! >>> 0) >>> 0);
@@ -13,13 +14,13 @@ function interfaceBlock(d: Device, i: Interface): string[] {
   if (i.vlanTag !== undefined) lines.push(` encapsulation dot1Q ${i.vlanTag}`);
   if (d.kind === 'switch') {
     const sp = switchportOf(i);
-    if (sp.mode === 'trunk') {
-      if (sp.nativeVlan !== 1) lines.push(` switchport trunk native vlan ${sp.nativeVlan}`);
-      if (sp.allowedVlans) lines.push(` switchport trunk allowed vlan ${sp.allowedVlans.join(',')}`);
-      lines.push(' switchport mode trunk');
-    } else if (sp.accessVlan !== 1) {
-      lines.push(` switchport access vlan ${sp.accessVlan}`, ' switchport mode access');
-    }
+    // Like IOS: every stored setting is shown whatever the mode, in this order,
+    // so the access VLAN survives a trip through trunk mode and back.
+    if (sp.accessVlan !== 1) lines.push(` switchport access vlan ${sp.accessVlan}`);
+    if (sp.nativeVlan !== 1) lines.push(` switchport trunk native vlan ${sp.nativeVlan}`);
+    if (sp.allowedVlans) lines.push(` switchport trunk allowed vlan ${formatVlanList(sp.allowedVlans)}`);
+    if (sp.mode === 'trunk') lines.push(' switchport mode trunk');
+    else if (sp.accessVlan !== 1) lines.push(' switchport mode access');
   } else {
     if (i.ipv4) lines.push(` ip address ${i.ipv4.address} ${prefixToMask(i.ipv4.prefixLength)}`);
     else if (!i.parentId) lines.push(' no ip address');

@@ -389,6 +389,9 @@ const COMMANDS: Command[] = [
     negatable: true,
     run: (c) => {
       if (!need(c, 1, 'router ospf <process-id>')) return;
+      // IOS takes 1-65535. The id is local to the router (neighbours need not
+      // match), so the simulator does not store it: show run always says 1.
+      if (!/^\d{1,5}$/.test(c.args[0]) || Number(c.args[0]) < 1 || Number(c.args[0]) > 65535) return fail(c, 'OSPF process id must be 1 to 65535');
       if (c.negate) return void c.apply((t) => ops.setOspf(t, c.device.id, null));
       if (!c.device.ospf) c.apply((t) => ops.setOspf(t, c.device.id, { networks: [] }));
       c.set({ mode: 'router-ospf' });
@@ -542,6 +545,7 @@ const COMMANDS: Command[] = [
       const i = currentIf(c);
       if (!i) return;
       if (c.negate) return void c.apply((t) => ops.setInterfaceIp(t, i.id, undefined));
+      if (!need(c, 2, 'ip address <address> <mask>')) return;
       const ip = ipMask(c, c.args[0], c.args[1]);
       if (!ip) return;
       // IOS refuses these two at the prompt instead of leaving a broken router.
@@ -709,7 +713,7 @@ const COMMANDS: Command[] = [
   {
     modes: IF,
     words: ['switchport', 'trunk', 'allowed', 'vlan'],
-    syntax: '<list>|all   e.g. 10,20,30-32',
+    syntax: '<list>|all|none|add <list>|remove <list>   e.g. 10,20,30-32',
     help: 'VLANs allowed on this trunk',
     kinds: SWITCH,
     negatable: true,
@@ -721,10 +725,20 @@ const COMMANDS: Command[] = [
         const { allowedVlans: _all, ...rest } = sp;
         return void c.apply((t) => ops.setSwitchport(t, i.id, rest));
       }
-      if (!need(c, 1, 'switchport trunk allowed vlan <list>')) return;
-      const list = parseVlanList(c.args[0]);
-      if (!list) return fail(c, `Invalid VLAN list '${c.args[0]}' (e.g. 10,20,30-32)`);
-      c.apply((t) => ops.setSwitchport(t, i.id, { ...sp, allowedVlans: list }));
+      if (!need(c, 1, 'switchport trunk allowed vlan [add|remove] <list>')) return;
+      // 'add' and 'remove' edit the list instead of replacing it. No list
+      // stored means "all", so add keeps all and remove starts from 1-4094.
+      const verb = matchKeyword(c.args[0], ['add', 'remove']);
+      const edit = verb === 'add' || verb === 'remove' ? verb : null;
+      if (edit && !need(c, 2, `switchport trunk allowed vlan ${edit} <list>`)) return;
+      const text = edit ? c.args[1] : c.args[0];
+      const list = !edit && text.toLowerCase() === 'none' ? [] : parseVlanList(text);
+      if (!list) return fail(c, `Invalid VLAN list '${text}' (e.g. 10,20,30-32)`);
+      if (edit === 'add' && !sp.allowedVlans) return;
+      const current = sp.allowedVlans ?? Array.from({ length: 4094 }, (_, k) => k + 1);
+      const drop = new Set(list);
+      const next = edit === 'add' ? [...current, ...list] : edit === 'remove' ? current.filter((v) => !drop.has(v)) : list;
+      c.apply((t) => ops.setSwitchport(t, i.id, { ...sp, allowedVlans: next }));
     },
   },
 
@@ -806,6 +820,7 @@ const COMMANDS: Command[] = [
     syntax: '<network> <mask>',
     help: 'Addresses this pool hands out',
     run: (c) => {
+      if (!need(c, 2, 'network <network> <mask>')) return;
       const net = ipMask(c, c.args[0], c.args[1]);
       if (net) savePool(c, { ...c.session.pool!, network: net.address, prefixLength: net.prefixLength });
     },

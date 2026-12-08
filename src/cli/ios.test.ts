@@ -260,6 +260,26 @@ describe('configuring a router from the CLI', () => {
   });
 });
 
+describe('incomplete and out-of-range router commands', () => {
+  it('ip address and a DHCP network with a missing part say "Incomplete command"', () => {
+    const { env } = envFor(lanRouter().t);
+    expect(type(env, 'R1', 'en', 'conf t', 'int g0/0', 'ip address').out.at(-1)).toMatch(/Incomplete command/);
+    expect(type(env, 'R1', 'en', 'conf t', 'int g0/0', 'ip address 10.0.0.1').out.at(-1)).toMatch(/Incomplete command/);
+    expect(type(env, 'R1', 'en', 'conf t', 'ip dhcp pool LAN', 'network 10.0.0.0').out.at(-1)).toMatch(/Incomplete command/);
+  });
+
+  it('router ospf takes a process id from 1 to 65535', () => {
+    const { env, state } = envFor(lanRouter().t);
+    for (const bad of ['0', '65536', 'abc', '1.5']) {
+      const { out, s } = type(env, 'R1', 'en', 'conf t', `router ospf ${bad}`);
+      expect(out.at(-1)).toMatch(/^%/);
+      expect(s.mode).toBe('config');
+    }
+    expect(state.t.devices.R1.ospf).toBeUndefined();
+    expect(type(env, 'R1', 'en', 'conf t', 'router ospf 65535').s.mode).toBe('router-ospf');
+  });
+});
+
 describe('switch CLI', () => {
   it('VLANs, trunks and STP priority', () => {
     const { env, state } = envFor(lanRouter().t);
@@ -269,6 +289,51 @@ describe('switch CLI', () => {
     expect(port('FastEthernet0/1').switchport).toMatchObject({ mode: 'access', accessVlan: 10 });
     expect(port('GigabitEthernet0/1').switchport).toMatchObject({ mode: 'trunk', allowedVlans: [10, 20, 21] });
     expect(state.t.devices.S1.stpPriority).toBe(4096);
+  });
+
+  it('trunk settings typed before "switchport mode trunk" are kept (IOS show run order)', () => {
+    const { env, state } = envFor(lanRouter().t);
+    type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk native vlan 99', 'switchport trunk allowed vlan 10,20', 'switchport mode trunk');
+    const port = Object.values(state.t.interfaces).find((i) => i.deviceId === 'S1' && i.name === 'GigabitEthernet0/1')!;
+    expect(port.switchport).toMatchObject({ mode: 'trunk', nativeVlan: 99, allowedVlans: [10, 20] });
+  });
+
+  it('a trunk keeps its access VLAN, so switching back to access restores it', () => {
+    const { env, state } = envFor(lanRouter().t);
+    const { out } = type(env, 'S1', 'en', 'conf t', 'int fa0/1', 'switchport access vlan 10', 'switchport mode trunk', 'end', 'show run');
+    expect(out).toContain(' switchport access vlan 10');
+    type(env, 'S1', 'en', 'conf t', 'int fa0/1', 'switchport mode access');
+    const port = Object.values(state.t.interfaces).find((i) => i.deviceId === 'S1' && i.name === 'FastEthernet0/1')!;
+    expect(port.switchport).toMatchObject({ mode: 'access', accessVlan: 10 });
+  });
+
+  it('switchport trunk allowed vlan add / remove edit the list', () => {
+    const { env, state } = envFor(lanRouter().t);
+    const port = () => Object.values(state.t.interfaces).find((i) => i.deviceId === 'S1' && i.name === 'GigabitEthernet0/1')!.switchport;
+    type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'switchport trunk allowed vlan add 30,20');
+    expect(port()?.allowedVlans).toEqual([10, 20, 30]);
+    type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk allowed vlan remove 10');
+    expect(port()?.allowedVlans).toEqual([20, 30]);
+    // From "all": add changes nothing, remove leaves every other VLAN.
+    type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk allowed vlan all', 'switchport trunk allowed vlan add 5');
+    expect(port()?.allowedVlans).toBeUndefined();
+    const { out } = type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk allowed vlan remove 2-4093', 'end', 'show run');
+    expect(port()?.allowedVlans).toEqual([1, 4094]);
+    expect(out).toContain(' switchport trunk allowed vlan 1,4094');
+    expect(type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk allowed vlan add').out.at(-1)).toMatch(/Incomplete/);
+    // Removing the last VLAN leaves an empty list, which IOS writes as "none".
+    const none = type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk allowed vlan remove 1,4094', 'end', 'show run').out;
+    expect(port()?.allowedVlans).toEqual([]);
+    expect(none).toContain(' switchport trunk allowed vlan none');
+    type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport trunk allowed vlan 7', 'switchport trunk allowed vlan none');
+    expect(port()?.allowedVlans).toEqual([]);
+  });
+
+  it('show run and show interfaces trunk write long VLAN lists as ranges', () => {
+    const { env } = envFor(lanRouter().t);
+    const { out } = type(env, 'S1', 'en', 'conf t', 'int g0/1', 'switchport mode trunk', 'switchport trunk allowed vlan remove 50', 'end', 'show run', 'show interfaces trunk');
+    expect(out).toContain(' switchport trunk allowed vlan 1-49,51-4094');
+    expect(out.some((l) => /GigabitEthernet0\/1 .* 1-49,51-4094$/.test(l))).toBe(true);
   });
 
   it('show vlan works without brief, and show vlan brief still does', () => {
