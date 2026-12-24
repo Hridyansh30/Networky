@@ -39,6 +39,8 @@ export const siteRoutes = new Hono<AppEnv>()
       ready: !!c.env.DB,
       // Which sign-in buttons to show. `dev` is only ever true on a local `npm run dev`.
       signIn: { github: !!c.env.GITHUB_CLIENT_ID, dev: !!c.var.deps.devLogin },
+      // Phase 8: the AI tutor needs the database (to count) and the Workers AI binding.
+      tutor: !!c.env.DB && !!c.env.AI,
     }),
   )
 

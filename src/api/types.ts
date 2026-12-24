@@ -112,3 +112,74 @@ export interface OwnProfile {
     practice: { kind: string; sets: number; correct: number; xp: number; answered: number }[];
   };
 }
+
+/** GET /me/tutor (phase 8). */
+export interface TutorUsage {
+  enabled: boolean;
+  perDay: number;
+  left: number;
+}
+
+/** POST /attempts/:id/tutor (phase 8). */
+export interface TutorAnswer {
+  answer: string;
+  left: number;
+}
+
+/** Phase 8 contests. */
+export type ContestPhase = 'upcoming' | 'live' | 'ended';
+
+export interface ContestSummary {
+  slug: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  durationMinutes: number;
+  phase: ContestPhase;
+  problemCount: number;
+  entrants: number;
+  entered: boolean;
+}
+
+export interface ContestProblem {
+  slug: string;
+  title: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  topic: string;
+  points: number;
+}
+
+export interface ContestEntryView {
+  startedAt: number;
+  virtual: boolean;
+  endsAt: number;
+  open: boolean;
+}
+
+export interface ContestDetail {
+  serverNow: number;
+  contest: Omit<ContestSummary, 'entrants' | 'entered'> & { problems: ContestProblem[] | null };
+  entry: ContestEntryView | null;
+  mine: { slug: string; best: number; submits: number; attemptId: string | null }[] | null;
+}
+
+export interface ContestAttempt {
+  id: string;
+  contest: string;
+  slug: string;
+  specVersion: number;
+  seed: number | null;
+  network: string | null;
+}
+
+export interface ContestBoardRow {
+  rank: number;
+  handle: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  virtual: boolean;
+  points: number;
+  penalty: number;
+  sameNetworkAsAnother: boolean;
+  problems: { slug: string; points: number; best: number; minutes: number | null; failedBefore: number }[];
+}

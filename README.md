@@ -217,9 +217,16 @@ Free plans only. `npm run dev` runs the app and the API together with a local SQ
 
 Design, privacy rules, the measured free-plan budget and how to add a drill kind: `docs/profiles-and-drills.md`. Run `migrations/0002_phase7.sql` on D1 before deploying (`docs/server-setup.md`).
 
+## Phase 8: AI tutor and contests
+
+- **AI tutor** (Tutor tab on a problem page, signed in): ask about the problem you are on, 5 questions a day. It sees the statement, your network and your visible test results, never the solution or hidden tests, and it points you at evidence instead of writing the configuration. Runs on Workers AI's free allowance with a daily cap for the whole site. Off on predict problems and inside contests.
+- **Contests** (`#/contests`): a few problems against the clock, graded on the server. Points by difficulty times your best score; ties broken by penalty minutes (time to your best submit plus 5 per submit before it). Randomized problems give every entrant their own network. After a contest ends you can enter it as a virtual contest on the same board. While your time runs, practice hints, solutions and the tutor are locked for those problems. Contest submits give no XP.
+
+Design, the free-plan budget, the fairness limits on public problems and how to add a contest: `docs/tutor-and-contests.md`. Run `migrations/0003_phase8.sql` on D1 before deploying, and add the `AI` binding for the tutor (`docs/server-setup.md`).
+
 ## Tests
 
-`npm test` runs about 770 tests:
+`npm test` runs about 820 tests:
 - model ops, validation and serialization, including the security cases;
 - every protocol plugin and a modularity check;
 - every lab exercise, booted and run;
@@ -227,5 +234,5 @@ Design, privacy rules, the measured free-plan budget and how to add a drill kind
 - UI tests (jsdom) that type into a device's terminal and fill in the device window the way a user would.
 - grading: every check plugin, determinism, every catalog problem's quality bar, hints, XP, saved progress (including tampered rows), the grader worker's timeout;
 - drills: every kind on every level against an independent oracle, the engine-backed kind against its own explanations, strict answer parsing, the level rule;
-- the server: sign-in and sessions, CSRF and origin checks, the judge (re-grading, idempotent submits, rate limits, redaction, seeds), the one-time import, leaderboards, cache rebuild idempotence, drill sets and the practice XP cap, profiles (nothing private in the public answer, hidden profiles), what networks are kept, and the real client stores driven against the real API (`server/__tests__/`);
+- the server: sign-in and sessions, CSRF and origin checks, the judge (re-grading, idempotent submits, rate limits, redaction, seeds), the one-time import, leaderboards, cache rebuild idempotence, drill sets and the practice XP cap, profiles (nothing private in the public answer, hidden profiles), what networks are kept, the tutor (what the model may see, the daily caps, giving a question back on failure), contests (windows, seeds per entrant, scoring, practice locks, the board), and the real client stores driven against the real API (`server/__tests__/`);
 - import/export: every lab round-trips through Cisco export and import with no errors, every lab exports to well-formed Terraform, and the HCL injection cases. In CI, the `terraform` job also runs the real `terraform fmt -check` and `terraform validate` on every lab's export (see `docs/ci-cd.md`).

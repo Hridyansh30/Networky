@@ -856,3 +856,27 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; margin: 0 4px 0 8px; }
 a.board-who { color: inherit; }
 a.board-who:hover b { color: var(--accent); }
+
+/* ---- Phase 8: AI tutor tab ---- */
+.tutor-tab { display: flex; flex-direction: column; gap: var(--space-3); }
+.tutor-exchange { display: flex; flex-direction: column; gap: var(--space-2); }
+.tutor-q, .tutor-a { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tutor-q { align-self: flex-end; max-width: 90%; background: var(--accent-soft); }
+.tutor-a { border: 1px solid var(--border); }
+.tutor-ask textarea { font-family: inherit; }
+.tutor-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+/* ---- Phase 8: contests ---- */
+.contest-list { display: grid; gap: var(--space-4); }
+.contest-card { display: flex; flex-direction: column; gap: 6px; padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); color: inherit; text-decoration: none; }
+.contest-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.contest-card h3 { font-size: var(--fs-lg); margin: 0; }
+.contest-card-head { display: flex; gap: 6px; }
+.contest-phase.live { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.contest-start { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.contest-clock { font-family: var(--font-mono); font-size: var(--fs-sm); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+.contest-clock.live { color: var(--accent); border-color: var(--accent); }
+.contest-board { display: flex; flex-direction: column; gap: var(--space-2); }
+.contest-board h2 { font-size: var(--fs-lg); }
+.pill.small-pill { margin-left: 6px; }
+.pill.warn { color: #B45309; border-color: #F59E0B; }

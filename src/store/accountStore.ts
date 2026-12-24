@@ -18,6 +18,8 @@ interface Meta {
   problemCount: number;
   ready: boolean;
   signIn: { github: boolean; dev: boolean };
+  /** Phase 8: the AI tutor is switched on (Workers AI bound). Absent on older servers. */
+  tutor?: boolean;
 }
 
 interface AccountState {

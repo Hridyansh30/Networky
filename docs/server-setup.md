@@ -41,6 +41,14 @@ npx wrangler d1 execute networky --remote --file migrations/0002_phase7.sql
 npx wrangler d1 execute networky-preview --remote --file migrations/0002_phase7.sql
 ```
 
+Phase 8 adds `migrations/0003_phase8.sql` (tutor allowance, contests). Run
+it on both databases before deploying phase 8:
+
+```sh
+npx wrangler d1 execute networky --remote --file migrations/0003_phase8.sql
+npx wrangler d1 execute networky-preview --remote --file migrations/0003_phase8.sql
+```
+
 `npm run dev` applies new migration files to `.data/dev.sqlite` by itself and
 keeps its data (it records what ran in a `_migrations` table).
 
@@ -104,6 +112,17 @@ The free plan allows 10 ms per request. Measured locally, a warm grade takes
 are the ones that count. If p99 gets close to 10 ms, tell whoever is working
 on the judge: the options are a lower work budget or the paid plan's 30 s,
 and the second costs money, which the project has ruled out.
+
+## 7. The AI tutor (optional, phase 8)
+
+Same Pages project → Settings → Bindings → Add → **Workers AI**, variable
+name exactly `AI`, for **Production only**. Redeploy. `/api/v1/meta` then
+says `"tutor": true` and problem pages get a Tutor tab for signed-in learners.
+
+It runs on the free 10,000 neurons a day; the site stops itself at 400
+answers a day, about 8,800 neurons (`docs/tutor-and-contests.md`). Leave it
+off on Preview so test questions do not spend the day's allowance. To switch
+the tutor off, remove the binding; nothing else changes.
 
 ## Private content (when the first private problem exists)
 

@@ -10,8 +10,7 @@ invented numbers.
 
 | Feature | From | Waits for | Notes |
 | --- | --- | --- | --- |
-| Notifications bell | Both Problems mockups | Something to notify about | Accounts exist since phase 6, but nothing sends a notification yet (no contests, replies or follows). |
-| Compete menu, Contests card, timed contests | Both Problems mockups | Phase 8 | Needs the server judge plus anti-cheat. |
+| Notifications bell | Both Problems mockups | Something to notify about | Contests exist since phase 8, but nothing sends a notification yet. "A contest starts in an hour" would be the first; it needs email or web push, both new services. |
 | Discuss | Both Problems mockups | Moderation | Accounts exist since phase 6; a public comment area still needs moderation and abuse handling. |
 | Interview Prep card / track | Problems mockup (light) | Content | 36 problems exist now, so a curated track is possible. Needs a decision on which problems go in. |
 | Randomized predict problems | Predict chunk | Content | The spec and placeholders support it (tested); none of the six predict problems is randomized yet, so a repeat attempt sees the same questions. |
@@ -21,7 +20,6 @@ invented numbers.
 | Topic dropdown on Problems | Problems mockup (light) | Nothing; dropped as a duplicate | The topic chips do the same job. Bring it back if the chip row ever gets too long. |
 | Sort by "Newest" | Problems mockup | Problems carrying a publish date | Today: default order, difficulty, title. |
 | Buddies, Job Filter, streak flame | Problems mockup (dark) | Not scheduled | Social and jobs features. Phase 7 shipped profiles and an activity calendar, not these. |
-| AI tutor | Platform plan | Phase 8 | |
 | Private problems in the web app | Phase 6 design | The first private problem | The server side is wired (`NETWORKY_PRIVATE_CONTENT`, docs/judge.md). The web app still needs the public half of a private problem (statement, start network, visible tests) in its catalog; that format is decided with the first such problem. |
 | Other sign-in providers (Google, email) | Phase 6 design | Demand | GitHub only: the audience has accounts, and one provider means one OAuth flow to secure. The `identities` table already allows more. |
 | Banning from the UI | Phase 6 | Abuse | `users.banned_at` hides a user from boards; set it with a D1 query. |
@@ -34,3 +32,10 @@ invented numbers.
 | Syncing guest drill records to an account | Phase 7 | Demand | Signed-in drill sets are already on the server; guests' stay on their device. |
 | Practice XP for engine-backed drills | Phase 7 | CPU measurements | 10 simulations in one request do not fit 10 ms of CPU. |
 | Compressing stored networks | Phase 7 storage review | Real D1 size numbers | gzip would roughly quarter the 500 MB pressure but costs CPU on every submit. |
+| Private contest problems | Phase 8 | The first private problem | Every problem is public, so contests are timed rounds, not secret exams. See docs/tutor-and-contests.md. |
+| More randomized problems | Phase 8 | Content | Only 3 of 36 problems are randomized, and contests rely on them for per-entrant variants. |
+| Contest rating (Elo-style) | Phase 8 plan | Real entrant numbers | A rating from a handful of entrants is noise. |
+| Frozen board in the last minutes | Phase 8 plan | Live contests with many entrants | |
+| Predict problems in contests | Phase 8 plan | A contest answer flow for predict | Predict answers are final per question; contests would need their own answer table. |
+| Tutor for guests | Phase 8 | A way to cap guests | A guest has no identity, so one script could spend the whole site's daily allowance. |
+| Admin page for contests | Phase 8 | More than a few contests | Contests are added in code and reviewed like problems. |

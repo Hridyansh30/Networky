@@ -4,6 +4,7 @@
 // (time, randomness, the network) is an argument.
 
 import type { Db } from './db/types';
+import type { AiBinding } from './tutor/model';
 
 /** Bindings and secrets, as Cloudflare Pages passes them to the worker. */
 export interface Env {
@@ -17,6 +18,11 @@ export interface Env {
    * request's own origin is used (fine behind Pages, which sets it honestly).
    */
   APP_ORIGIN?: string;
+  /**
+   * Workers AI (phase 8 tutor). Optional: without it the tutor is off and
+   * the app does not show it. Free plan: 10,000 neurons a day (docs/tutor-and-contests.md).
+   */
+  AI?: AiBinding;
 }
 
 export interface Deps {

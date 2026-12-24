@@ -17,6 +17,7 @@ import { judgeProblem, variantOf, type Variant } from '../content';
 import type { AppEnv, SessionUser } from '../env';
 import { ApiError, newId, readJson, toHex } from '../http';
 import { networkHash, problemRow, rebuild, redact } from '../judge';
+import { refuseIfInContest } from '../contestLock';
 
 /** Limits on what one request may ask of the judge. */
 export const LIMITS = {
@@ -34,7 +35,7 @@ export const LIMITS = {
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 
-interface AttemptRow {
+export interface AttemptRow {
   id: string;
   user_id: string;
   slug: string;
@@ -45,7 +46,7 @@ interface AttemptRow {
   active: number;
 }
 
-async function loadAttempt(c: Context<AppEnv>, user: SessionUser, id: string): Promise<{ attempt: AttemptRow; variant: Variant }> {
+export async function loadAttempt(c: Context<AppEnv>, user: SessionUser, id: string): Promise<{ attempt: AttemptRow; variant: Variant }> {
   if (!/^[0-9a-f]{32}$/.test(id)) throw new ApiError(404, 'not_found', 'No such attempt.');
   const attempt = await c.env.DB.prepare('SELECT * FROM attempts WHERE id = ? AND user_id = ?').bind(id, user.id).first<AttemptRow>();
   if (!attempt) throw new ApiError(404, 'not_found', 'No such attempt.');
@@ -55,13 +56,13 @@ async function loadAttempt(c: Context<AppEnv>, user: SessionUser, id: string): P
   return { attempt, variant: variantOf(spec, attempt.seed) };
 }
 
-async function hintsOf(c: Context<AppEnv>, userId: string, slug: string): Promise<Record<string, number>> {
+export async function hintsOf(c: Context<AppEnv>, userId: string, slug: string): Promise<Record<string, number>> {
   const { results } = await c.env.DB.prepare('SELECT requirement, level FROM hint_unlocks WHERE user_id = ? AND slug = ?').bind(userId, slug).all<{ requirement: string; level: number }>();
   return Object.fromEntries(results.map((r) => [r.requirement, r.level]));
 }
 
 /** The hint texts unlocked so far, filled in for this variant. */
-function hintTexts(variant: Variant, hints: Record<string, number>): Record<string, string[]> {
+export function hintTexts(variant: Variant, hints: Record<string, number>): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const r of variant.requirements) if (hints[r.id]) out[r.id] = r.hints.slice(0, hints[r.id]);
   return out;
@@ -205,6 +206,7 @@ export const problemRoutes = new Hono<AppEnv>()
   .post('/attempts/:id/hints', async (c) => {
     const user = requireUser(c);
     const { attempt, variant } = await loadAttempt(c, user, c.req.param('id'));
+    await refuseIfInContest(c, user.id, attempt.slug);
     const { requirement } = await readJson(c, z.object({ requirement: z.string().max(64) }).strict(), 1024);
     const req = variant.requirements.find((r) => r.id === requirement);
     if (!req) throw new ApiError(400, 'bad_requirement', 'This problem has no such requirement.');
@@ -233,6 +235,7 @@ export const problemRoutes = new Hono<AppEnv>()
     const user = requireUser(c);
     const { attempt, variant } = await loadAttempt(c, user, c.req.param('id'));
     if (variant.type === 'predict') throw new ApiError(400, 'predict_problem', 'Predict problems explain each answer instead.');
+    await refuseIfInContest(c, user.id, attempt.slug);
     const row = await problemRow(c.env.DB, user.id, attempt.slug);
     const unlocked = !!row && (row.solved || row.failedSubmits >= 3);
     if (!unlocked) throw new ApiError(403, 'locked', 'The solution unlocks after you solve the problem or after three failed submits.');

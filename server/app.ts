@@ -13,6 +13,8 @@ import { profileRoutes } from './routes/profiles';
 import { importRoutes } from './routes/import';
 import { problemRoutes } from './routes/problems';
 import { siteRoutes } from './routes/site';
+import { tutorRoutes } from './routes/tutor';
+import { contestRoutes } from './routes/contests';
 import { ENGINE_VERSION } from '../src/grading/grade';
 
 export function createApp(deps: Deps) {
@@ -36,6 +38,8 @@ export function createApp(deps: Deps) {
   app.route('/', accountRoutes);
   app.route('/', drillRoutes);
   app.route('/', profileRoutes);
+  app.route('/', tutorRoutes);
+  app.route('/', contestRoutes);
 
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such API route.' }, 404));
   app.onError((err, c) => {

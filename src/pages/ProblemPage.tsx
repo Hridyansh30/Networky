@@ -24,6 +24,7 @@ import { useTopologyStore } from '../store/topologyStore';
 import { confirmAction } from '../ui/Confirm';
 import { Icon, Logo } from '../ui/icons';
 import { ThemeToggle, XpBar } from '../ui/TopNav';
+import { TutorPanel, useTutorAvailable } from '../ui/TutorPanel';
 import { Canvas } from '../ui/workspace/Canvas';
 import { DeviceWindow } from '../ui/workspace/DeviceWindow';
 import { Inspector } from '../ui/workspace/Inspector';
@@ -33,7 +34,7 @@ import { SimDock } from '../ui/workspace/SimDock';
 import { DifficultyPill } from './ProblemsPage';
 import { useWorkspaceShortcuts } from './WorkspacePage';
 
-const CHECKS = registry();
+export const CHECKS = registry();
 
 /** The sentence a test shows, e.g. "ping PC1 → 10.0.2.10 succeeds". */
 export function describeTest(t: TestCase): string {
@@ -204,12 +205,13 @@ function ProblemTopBar({ v }: { v: Variant }) {
   );
 }
 
-type Tab = 'statement' | 'tests' | 'hints' | 'solution' | 'devices' | 'questions';
+type Tab = 'statement' | 'tests' | 'hints' | 'tutor' | 'solution' | 'devices' | 'questions';
 
 function ProblemPanel({ v }: { v: Variant }) {
   const [tab, setTab] = useState<Tab>('statement');
   const report = useProblemStore((s) => s.report);
   const grading = useProblemStore((s) => s.grading);
+  const tutor = useTutorAvailable(isPredict(v));
   // A finished grade opens the Tests tab, where its results are.
   const lastReport = useRef(report);
   useEffect(() => {
@@ -226,6 +228,7 @@ function ProblemPanel({ v }: { v: Variant }) {
         ['statement', 'Problem'],
         ['tests', 'Tests'],
         ['hints', 'Hints'],
+        ...(tutor ? ([['tutor', 'Tutor']] as [Tab, string][]) : []),
         ['solution', 'Solution'],
         ['devices', 'Devices'],
       ];
@@ -243,6 +246,7 @@ function ProblemPanel({ v }: { v: Variant }) {
         {tab === 'questions' && <QuestionsTab v={v} />}
         {tab === 'tests' && <TestsTab v={v} />}
         {tab === 'hints' && <HintsTab v={v} />}
+        {tab === 'tutor' && tutor && <TutorPanel key={v.slug} />}
         {tab === 'solution' && <SolutionTab v={v} />}
         {tab === 'devices' && (
           <>
@@ -463,7 +467,7 @@ function TestsTab({ v }: { v: Variant }) {
   );
 }
 
-function TestRow({ t, shown, result }: { t: TestCase; shown: boolean; result?: TestResult }) {
+export function TestRow({ t, shown, result }: { t: TestCase; shown: boolean; result?: TestResult }) {
   const state = !result ? 'idle' : result.pass ? 'pass' : 'fail';
   const replay = shown && result && !result.pass ? CHECKS.get(t.check.kind)?.replay : undefined;
   return (

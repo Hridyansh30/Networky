@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
+import { ContestPage, ContestsPage } from '../pages/ContestsPage';
+import { ContestProblemPage } from '../pages/ContestProblemPage';
 import { DrillSetPage, DrillsPage } from '../pages/DrillsPage';
+import { contestBySlug } from '../contests';
 import { HomePage } from '../pages/HomePage';
 import { LeaderboardPage } from '../pages/LeaderboardPage';
 import { LearnPage } from '../pages/LearnPage';
@@ -43,6 +46,12 @@ function title(route: Route): string {
       return 'Drills · Networky';
     case 'drill':
       return `${drillKind(route.kind)?.title ?? 'Drill'} · Networky`;
+    case 'contests':
+      return 'Contests · Networky';
+    case 'contest':
+      return `${contestBySlug(route.slug)?.title ?? 'Contest'} · Networky`;
+    case 'contest-problem':
+      return `${problemBySlug(route.problem)?.title ?? 'Problem'} · ${contestBySlug(route.slug)?.title ?? 'Contest'} · Networky`;
   }
 }
 
@@ -66,6 +75,9 @@ export function App() {
       {route.page === 'profile' && <ProfilePage key={route.handle} handle={route.handle} />}
       {route.page === 'drills' && <DrillsPage />}
       {route.page === 'drill' && <DrillSetPage key={`${route.kind}:${route.level}:${route.seed ?? ''}`} kind={route.kind} level={route.level} seed={route.seed} />}
+      {route.page === 'contests' && <ContestsPage />}
+      {route.page === 'contest' && <ContestPage key={route.slug} slug={route.slug} />}
+      {route.page === 'contest-problem' && <ContestProblemPage key={`${route.slug}/${route.problem}`} slug={route.slug} problem={route.problem} />}
       {route.page === 'workspace' && <WorkspacePage projectId={route.projectId} />}
       {route.page === 'lab' && <LabLink labId={route.labId} />}
       <ImportBanner />

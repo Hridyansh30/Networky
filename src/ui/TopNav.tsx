@@ -16,12 +16,15 @@ const LINKS: readonly [Route, string, (typeof Icon)[keyof typeof Icon], Route['p
   [{ page: 'workspace' }, 'Playground', Icon.Play, ['workspace']],
   [{ page: 'projects' }, 'Projects', Icon.Folder, ['projects']],
   [{ page: 'leaderboard' }, 'Leaderboard', Icon.Bars, ['leaderboard']],
+  [{ page: 'contests' }, 'Contests', Icon.Clock, ['contests', 'contest', 'contest-problem']],
 ];
+
+/** Pages that exist only where a server does (not in a static preview). */
+const SERVER_ONLY: readonly Route['page'][] = ['leaderboard', 'contests'];
 
 /** Header of every page except the workspace. */
 export function TopNav() {
   const route = useRoute();
-  // The leaderboard exists only where a server does (not in a static preview).
   const server = useAccountStore((s) => s.status === 'guest' || s.status === 'signed-in');
   return (
     <header className="topnav">
@@ -30,7 +33,7 @@ export function TopNav() {
         <span>Networky</span>
       </a>
       <nav aria-label="Main">
-        {LINKS.filter(([to]) => server || to.page !== 'leaderboard').map(([to, label, I, pages]) => {
+        {LINKS.filter(([to]) => server || !SERVER_ONLY.includes(to.page)).map(([to, label, I, pages]) => {
           const active = pages.includes(route.page);
           return (
             <a key={label} href={href(to)} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} aria-label={label} title={label}>

@@ -25,6 +25,11 @@ describe('router', () => {
     ['#/drills/subnet-range?level=9&seed=-1', { page: 'drill', kind: 'subnet-range', level: 1 }],
     ['#/drills/subnet-range?seed=99999999999', { page: 'drill', kind: 'subnet-range', level: 1 }],
     ['#/drills/<b>', { page: 'drills' }],
+    ['#/contests', { page: 'contests' }],
+    ['#/contests/round-1', { page: 'contest', slug: 'round-1' }],
+    ['#/contests/round-1/join-the-lan', { page: 'contest-problem', slug: 'round-1', problem: 'join-the-lan' }],
+    ['#/contests/<x>', { page: 'contests' }],
+    ['#/contests/round-1/<x>', { page: 'contest', slug: 'round-1' }],
   ])('%s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route);
   });

@@ -24,6 +24,10 @@ const USER_TABLES = [
   ['predict_answers', 'SELECT p.attempt_id, p.question_id, p.choice, p.correct, p.answered_at FROM predict_answers p JOIN attempts a ON a.id = p.attempt_id WHERE a.user_id = ?'],
   ['problems', 'SELECT slug, solved, solved_at, best, first_try, solution_opened, solution_first, submits, failed_submits, xp FROM user_problem WHERE user_id = ?'],
   ['xp_events', 'SELECT slug, delta, source, created_at FROM xp_events WHERE user_id = ? ORDER BY id'],
+  ['tutor_usage', 'SELECT day, count FROM tutor_usage WHERE user_id = ? ORDER BY day'],
+  ['contest_entries', 'SELECT contest, started_at, virtual FROM contest_entries WHERE user_id = ? ORDER BY started_at'],
+  ['contest_attempts', 'SELECT id, contest, slug, spec_version, seed, network, created_at, updated_at FROM contest_attempts WHERE user_id = ? ORDER BY created_at'],
+  ['contest_submissions', 'SELECT id, contest, attempt_id, slug, raw_score, max_score, passed, report, created_at FROM contest_submissions WHERE user_id = ? ORDER BY created_at'],
   ['drill_sets', 'SELECT id, kind, start_level, seed, created_at, finished_at, correct, earned, xp, answers FROM drill_sets WHERE user_id = ? ORDER BY created_at'],
 ] as const;
 
@@ -73,6 +77,10 @@ export const accountRoutes = new Hono<AppEnv>()
       db.prepare('DELETE FROM hint_unlocks WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM xp_events WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM drill_sets WHERE user_id = ?').bind(id),
+      db.prepare('DELETE FROM tutor_usage WHERE user_id = ?').bind(id),
+      db.prepare('DELETE FROM contest_submissions WHERE user_id = ?').bind(id),
+      db.prepare('DELETE FROM contest_attempts WHERE user_id = ?').bind(id),
+      db.prepare('DELETE FROM contest_entries WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM user_problem WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM user_stats WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),

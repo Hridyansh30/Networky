@@ -10,6 +10,9 @@
 //   #/u/<handle>            a learner's profile (public half; the owner also sees the private half)
 //   #/drills                the drill picker
 //   #/drills/<kind>?level=2[&seed=N]  one drill set (a seed replays that exact set)
+//   #/contests              the contest list (phase 8)
+//   #/contests/<slug>       one contest: start, problems, board
+//   #/contests/<slug>/<problem>  a contest problem, in the workspace
 // Hash routing works from any static host or folder (no server rewrites needed).
 
 import { useSyncExternalStore } from 'react';
@@ -25,7 +28,10 @@ export type Route =
   | { page: 'problem'; slug: string }
   | { page: 'profile'; handle: string }
   | { page: 'drills' }
-  | { page: 'drill'; kind: string; level: 1 | 2 | 3; seed?: number };
+  | { page: 'drill'; kind: string; level: 1 | 2 | 3; seed?: number }
+  | { page: 'contests' }
+  | { page: 'contest'; slug: string }
+  | { page: 'contest-problem'; slug: string; problem: string };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -47,6 +53,9 @@ export function parseRoute(hash: string): Route {
       return parts[1] && SLUG.test(parts[1]) ? { page: 'problem', slug: parts[1] } : { page: 'problems' };
     case 'leaderboard':
       return { page: 'leaderboard' };
+    case 'contests':
+      if (!parts[1] || !SLUG.test(parts[1])) return { page: 'contests' };
+      return parts[2] && SLUG.test(parts[2]) ? { page: 'contest-problem', slug: parts[1], problem: parts[2] } : { page: 'contest', slug: parts[1] };
     case 'u':
       return parts[1] && HANDLE.test(parts[1]) ? { page: 'profile', handle: parts[1] } : { page: 'home' };
     case 'drills': {
@@ -76,6 +85,8 @@ export function href(r: Route): string {
   if (r.page === 'problem') return `#/problems/${r.slug}`;
   if (r.page === 'lab') return r.labId ? `#/lab/${r.labId}` : '#/learn';
   if (r.page === 'profile') return `#/u/${r.handle}`;
+  if (r.page === 'contest') return `#/contests/${r.slug}`;
+  if (r.page === 'contest-problem') return `#/contests/${r.slug}/${r.problem}`;
   if (r.page === 'drill') return `#/drills/${r.kind}?level=${r.level}${r.seed !== undefined ? `&seed=${r.seed}` : ''}`;
   return `#/${r.page}`;
 }
