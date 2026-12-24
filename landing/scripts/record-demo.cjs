@@ -5,7 +5,7 @@
 //   node scripts/record-demo.cjs <outDir> light > light.json
 //   python3 scripts/encode-demo.py dark.json light.json public/videos
 //
-// Optional 3rd argument records one clip only: simulate | cli | apps.
+// Optional 3rd argument records one clip only: solve | simulate | cli | apps.
 // WORKSPACE_URL overrides where the workspace runs (default http://localhost:5173/).
 // Each clip prints one JSON line: the raw file plus the seconds where the
 // action starts and ends, so the encoder can trim the page-loading part.
@@ -33,8 +33,26 @@ const openLab = async (p, lab) => {
   await p.getByRole('button', { name: 'Fit to screen' }).click(); await p.waitForTimeout(500);
 };
 const type = (p, s, d = 55) => p.keyboard.type(s, { delay: d });
+// Signs in with the dev server's local sign-in (npm run dev only), so Submit is graded and the XP bar moves.
+const signIn = async (p, handle) => {
+  await p.goto(WS + '#/projects'); await p.waitForTimeout(1500);
+  const box = p.locator('.dev-signin input'); await box.fill(handle); await box.press('Enter'); await p.waitForTimeout(1500);
+};
 (async () => {
   const b = await chromium.launch();
+  await clip(b, 'solve', async (p) => {
+    // A fresh learner each run, so the problem starts unsolved (start the dev server on an empty .data/).
+    await signIn(p, `demo${theme}${Date.now() % 100000}`);
+    await p.goto(WS + '#/problems/missing-gateway'); await p.waitForTimeout(2500);
+  }, async (p) => {
+    await p.waitForTimeout(1800); // read the statement
+    await p.getByRole('button', { name: 'Run', exact: true }).click(); await p.waitForTimeout(2600);
+    await p.locator('.react-flow__node', { hasText: 'PC1' }).first().click(); await p.waitForTimeout(900);
+    const gw = p.locator('input[aria-label="Default gateway"]'); await gw.click();
+    await type(p, '10.0.1.1', 90); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    await p.getByRole('button', { name: 'Run', exact: true }).click(); await p.waitForTimeout(2200);
+    await p.getByRole('button', { name: 'Submit', exact: true }).click(); await p.waitForTimeout(3500);
+  });
   await clip(b, 'simulate', async (p) => {
     await openLab(p, 'Two LANs, one router');
     await p.getByRole('radio', { name: 'Simulation' }).click(); await p.waitForTimeout(600);

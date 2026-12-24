@@ -4,7 +4,7 @@
 // works without JavaScript. This script upgrades it:
 //   - plays muted while it is on screen and pauses when it scrolls away
 //     (no bandwidth or CPU spent on a video nobody is looking at)
-//   - swaps between the three clips from the tabs
+//   - swaps between the clips from the tabs
 //   - shows the light or dark recording to match the page theme
 //   - with reduced motion on, never autoplays: the visitor presses play.
 //   - always keeps the native controls, so it can be paused.
@@ -13,6 +13,7 @@
 import { currentTheme } from './theme';
 
 const CLIPS = {
+  solve: 'Solving "The server is unreachable": Run shows a failing test, PC1 gets its missing default gateway, Run passes, and Submit grades every test, hidden ones included, and awards the XP.',
   simulate: 'A ping from PC0 to PC1 in Simulation mode: ARP finds each next hop, then the ICMP echo crosses the router one cable at a time while the event list records every frame.',
   cli: 'Configuring router R1 from its IOS-style CLI: show ip interface brief, show ip route, then a ping across the serial link to the other LAN.',
   apps: "PC1's Desktop: the web browser loads a page through NAT, then the FTP client is refused because ACL 110 only lets web traffic out. The app says why.",
@@ -26,7 +27,7 @@ export function initDemo(): void {
   if (!video || !caption) return;
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let clip: Clip = 'simulate';
+  let clip: Clip = 'solve';
   let visible = false;
 
   const load = () => {

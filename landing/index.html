@@ -229,20 +229,21 @@
         <div class="container">
           <div class="section-head" data-reveal>
             <h2 id="demo-title">See it working</h2>
-            <p>Real recordings of the workspace, not mock-ups. Pick one.</p>
+            <p>Real recordings of Networky, not mock-ups. Pick one.</p>
           </div>
           <div class="demo-tabs" role="tablist" aria-label="Demo videos" data-reveal>
-            <button type="button" role="tab" aria-selected="true" data-clip="simulate">Packets, hop by hop</button>
+            <button type="button" role="tab" aria-selected="true" data-clip="solve">Solve a problem</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="simulate">Packets, hop by hop</button>
             <button type="button" role="tab" aria-selected="false" data-clip="cli">Configure from the CLI</button>
             <button type="button" role="tab" aria-selected="false" data-clip="apps">Browser, email and FTP</button>
           </div>
           <figure class="demo-frame" data-reveal>
-            <video id="demo-video" controls muted playsinline loop preload="none" poster="./videos/simulate-dark.jpg" width="1280" height="720">
-              <source src="./videos/simulate-dark.webm" type="video/webm" />
-              <source src="./videos/simulate-dark.mp4" type="video/mp4" />
+            <video id="demo-video" controls muted playsinline loop preload="none" poster="./videos/solve-dark.jpg" width="1280" height="720">
+              <source src="./videos/solve-dark.webm" type="video/webm" />
+              <source src="./videos/solve-dark.mp4" type="video/mp4" />
             </video>
             <figcaption id="demo-caption">
-              A ping from PC0 to PC1 in Simulation mode: ARP finds each next hop, then the ICMP echo crosses the router one cable at a time while the event list records every frame.
+              Solving "The server is unreachable": Run shows a failing test, PC1 gets its missing default gateway, Run passes, and Submit grades every test, hidden ones included, and awards the XP.
             </figcaption>
           </figure>
         </div>
