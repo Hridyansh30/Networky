@@ -19,6 +19,7 @@ import type { SubmissionSummary } from '../api/types';
 import { solutionUnlocked, SOLUTION_AFTER_FAILS, useProblemStore, type Variant } from '../store/problemStore';
 import { useProjectStore } from '../store/projectStore';
 import { showMe } from '../store/showMe';
+import { signInPrompt } from '../store/signInToSubmit';
 import { useSimStore } from '../store/simStore';
 import { useTopologyStore } from '../store/topologyStore';
 import { confirmAction } from '../ui/Confirm';
@@ -97,6 +98,7 @@ export function ProblemPage({ slug }: { slug: string }) {
     useTopologyStore.getState().notify('Your network is saved automatically', 'info');
   }, []);
   useWorkspaceShortcuts(save);
+  useSignInToSubmit();
 
   if (!variant || variant.slug !== slug) {
     return (
@@ -133,6 +135,20 @@ function useAllAnswered(v: Variant): boolean {
 
 function PredictGate({ v, children }: { v: Variant; children: React.ReactNode }) {
   return useAllAnswered(v) ? <>{children}</> : null;
+}
+
+/** A guest pressed Submit where accounts exist: ask them to sign in (Run stays free). */
+function useSignInToSubmit() {
+  const needed = useProblemStore((s) => s.signInNeeded);
+  useEffect(() => {
+    if (!needed) return;
+    useProblemStore.setState({ signInNeeded: false });
+    const github = !!useAccountStore.getState().meta?.signIn.github;
+    void (async () => {
+      await useProblemStore.getState().flush(); // saved in this browser before leaving for GitHub
+      if ((await confirmAction(signInPrompt(github))) && github) useAccountStore.getState().signIn();
+    })();
+  }, [needed]);
 }
 
 function ProblemTopBar({ v }: { v: Variant }) {

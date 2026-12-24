@@ -45,6 +45,7 @@ import type { Params, ProblemSpec } from '../problems/spec';
 import { createProgressRepository, emptyProgress, type ProblemProgress, type ProgressRepository } from '../storage/progressRepository';
 import { newSubmissionId } from '../api/client';
 import type { ServerProblemRow } from '../api/types';
+import { submitNeedsSignIn } from './signInToSubmit';
 import { fromAttempt, fromServer, remote, REMOTE_AUTOSAVE_MS, saveDraftOnExit } from './remoteProgress';
 import { useProjectStore } from './projectStore';
 import { useSimStore } from './simStore';
@@ -71,6 +72,12 @@ interface ProblemState {
   error: string | null;
   /** Predict problems: what the network really did, per answered question id. */
   outcomes: Record<string, Expectation | 'pending'>;
+  /**
+   * A guest tried to Submit (or lock in an answer) where a server exists:
+   * submitting needs an account, like LeetCode. The page asks them to sign
+   * in; Run stays free for everyone. See signInToSubmit.ts.
+   */
+  signInNeeded: boolean;
 
   loadAll(): Promise<void>;
   /** Switches to signed-in mode with the server's rows, or back to this browser's (null). */
@@ -228,6 +235,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     grading: null,
     error: null,
     outcomes: {},
+    signInNeeded: false,
 
     async loadAll() {
       if (get().remote) return;
@@ -321,6 +329,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     },
 
     async submit() {
+      if (await submitNeedsSignIn()) return set({ signInNeeded: true });
       if (get().remote) return submitRemote();
       const report = await grade('submit');
       const p = current(get());
@@ -357,6 +366,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       const p = current(get());
       const q = v?.questions?.find((x) => x.id === question);
       if (!v || !p || !q || !q.choices.includes(choice) || p.answers?.[question]) return;
+      if (await submitNeedsSignIn()) return set({ signInNeeded: true });
       if (get().remote) {
         const id = get().attemptId;
         const r = id && (await call(() => remote.answer(id, question, choice)));
@@ -451,5 +461,5 @@ export function resetProblemStore(repo: ProgressRepository) {
   unsubscribe?.();
   unsubscribe = undefined;
   clearTimeout(saveTimer);
-  useProblemStore.setState({ repo, remote: false, attemptId: null, progress: {}, loaded: false, variant: null, report: null, grading: null, error: null, outcomes: {} });
+  useProblemStore.setState({ repo, remote: false, attemptId: null, progress: {}, loaded: false, variant: null, report: null, grading: null, error: null, outcomes: {}, signInNeeded: false });
 }

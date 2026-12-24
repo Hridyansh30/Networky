@@ -121,9 +121,12 @@ a leaderboard has to wait for a server that re-grades submissions.
 
 ## Limits today
 
-- Guests: everything is local to one browser, as before. Signed-in
-  learners: Submit, hints, answers and the solution go through the server
-  judge ([judge.md](judge.md)); Run stays local.
+- Run is free for everyone and stays local. Submit (and locking in a predict
+  answer) needs an account where sign-in is set up, like LeetCode
+  (`src/store/signInToSubmit.ts`): a guest who presses it is asked to sign in.
+  Signed-in learners: Submit, hints, answers and the solution go through the
+  server judge ([judge.md](judge.md)). With no server, or no sign-in set up,
+  everything is local to one browser, as in phase 5.
 - 36 problems: 30 configure or troubleshoot, 6 predict. None of the predict
   problems is randomized yet.
 - The problem workspace is tight below about 1440 px wide.
