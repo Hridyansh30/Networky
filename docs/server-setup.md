@@ -49,6 +49,15 @@ npx wrangler d1 execute networky --remote --file migrations/0003_phase8.sql
 npx wrangler d1 execute networky-preview --remote --file migrations/0003_phase8.sql
 ```
 
+Cloud projects add `migrations/0004_projects.sql` (playground projects on the
+account). Run it on both databases before deploying them. Until it has run,
+signed-in learners' saves fall back to their browser, so nothing breaks:
+
+```sh
+npx wrangler d1 execute networky --remote --file migrations/0004_projects.sql
+npx wrangler d1 execute networky-preview --remote --file migrations/0004_projects.sql
+```
+
 `npm run dev` applies new migration files to `.data/dev.sqlite` by itself and
 keeps its data (it records what ran in a `_migrations` table).
 

@@ -35,7 +35,7 @@ export function onSignedOut(l: () => void): () => void {
 
 export const API = '/api/v1';
 
-export async function api<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API}${path}`, {

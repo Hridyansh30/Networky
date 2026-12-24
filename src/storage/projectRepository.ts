@@ -4,7 +4,8 @@
 //
 //   today:  IndexedDbRepository, in the browser, no server needed
 //   tests:  MemoryRepository
-//   later:  an HTTP repository talking to a backend, same interface
+//   signed in: AccountRepository (accountProjects.ts), the cloud first, this
+//              browser as the fallback, same interface
 //
 // Everything read back goes through deserialize(), the same hardened loader
 // as file import: browser storage can be edited by other scripts or by hand,
@@ -19,6 +20,8 @@ export interface ProjectSummary {
   updatedAt: number;
   starred: boolean;
   deviceCount: number;
+  /** Where it is kept: on the account (cloud) or in this browser. Unset means this browser. */
+  where?: 'account' | 'browser';
 }
 
 export interface Project extends ProjectSummary {

@@ -61,7 +61,7 @@ The engine imports the model and nothing from React. `src/engine/simulation.test
 ### What you can do
 
 - **Front door:** like LeetCode, the bare address shows the landing page (`landing/`, built into the site at `/welcome/`) to visitors who are not signed in and the problems to signed-in learners. Links with a route (`#/problems`, `#/lab/<id>`, ...) always open the app. See [landing/README.md](landing/README.md).
-- **Pages:** Problems (the app's default page at `#/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
+- **Pages:** Problems (the app's default page at `#/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs; on your account when signed in, with this browser as the fallback, otherwise in this browser; a guest's projects move to the account by themselves after sign-in), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
 - **Lab links:** `#/lab/<id>` opens a fresh, unsaved copy of a sample lab in the workspace (ids are the `id` field in `src/model/examples.ts`, e.g. `#/lab/ospf-cheapest-path`). An unknown id goes to Learn; unsaved work is never replaced without asking.
 - **Workspace:** device palette and a topology outline on the left, the canvas in the middle, an inspector on the right, and a bottom panel with results, the event list, configuration issues and lab exercises.
 - **Device window:** double-click a device.
@@ -206,13 +206,13 @@ Sign in with GitHub and your progress lives in an account, on any device, and co
 - **Submission history** on each problem, and an **account menu** with XP, solved and rank.
 - **One-time import** of the progress saved in this browser: saved networks are graded again, and only those that pass count.
 - **Deterministic grading**: seeded ids and MACs, and a work budget instead of a clock, so the browser and the server always agree (`ENGINE_VERSION` 2).
-- **Submit needs an account** where sign-in is set up, like LeetCode: guests can open every problem, use hints and Run for free; Submit asks them to sign in. Copies without a server (or without sign-in) work exactly as in phase 5.
+- **Submit needs an account** where sign-in is set up, like LeetCode: guests can open every problem, use hints and Run for free; Submit asks them to sign in, and a guest has no records (no solves, XP or progress shown) until then. Copies without a server (or without sign-in) work exactly as in phase 5.
 
 Free plans only. `npm run dev` runs the app and the API together with a local SQLite file and a "Dev sign in" box. Design, threat model and API: `docs/judge.md`. One-time production setup (D1, GitHub OAuth app, secrets): `docs/server-setup.md`.
 
 ## Phase 7: drills and profiles
 
-- **Drills** (`#/drills`): seven kinds of short, generated questions (subnet ranges, masks and prefixes, same subnet or not, longest prefix match, MAC learning, IPv6 notation, and "will it reach?" over a generated switched network, answered by the simulator). Sets of 10; three right in a row moves you up a level, two wrong moves you down. Every set is reproducible from its link.
+- **Drills** (`#/drills`): seven kinds of short, generated questions (subnet ranges, masks and prefixes, same subnet or not, longest prefix match, MAC learning, IPv6 notation, and "will it reach?" over a generated switched network, answered by the simulator). Sets of 10; three right in a row moves you up a level, two wrong moves you down. Every set is reproducible from its link. Where accounts exist, drills need sign-in.
 - **Practice XP**: signed in, each right answer earns its level in XP, at most 30 a day (UTC). It counts on the weekly board, not on the all-time board or your level. The server draws each set's seed and replays the answers itself.
 - **Profiles** (`#/u/<handle>`, linked from the leaderboard and the account menu): XP, rank, solved problems by difficulty and topic, and an activity calendar by day. The owner also sees a private half (hints, failed submits, acceptance, XP per week, drill practice) and can hide the profile.
 - **Smaller storage**: the judge keeps one passing network per problem and drops failing networks once an attempt passes (the free database holds 500 MB).

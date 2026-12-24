@@ -44,7 +44,8 @@ export function ProjectsPage() {
         <div className="page-head">
           <div>
             <h1>Projects</h1>
-            <p className="muted">Networks you saved in this browser, and sample labs to start from.</p>
+            <p className="muted">Networks you saved (on your account when signed in, otherwise in this browser), and sample labs to start from.</p>
+            <MoveNote />
           </div>
           <div className="page-actions">
             <label className="search">
@@ -83,7 +84,7 @@ export function ProjectsPage() {
           ) : (
             <div className="empty-card">
               <Icon.Folder size={30} />
-              <p>{projects.length ? 'No projects match.' : 'No saved projects yet. Build a network and press Save: it stays in this browser.'}</p>
+              <p>{projects.length ? 'No projects match.' : 'No saved projects yet. Build a network and press Save.'}</p>
               {!projects.length && (
                 <button className="btn btn-primary" onClick={start}>
                   <Icon.Plus size={17} /> New project
@@ -154,6 +155,14 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
         )}
         <p className="muted small">
           {p.deviceCount} devices · edited {ago(p.updatedAt)}
+          {p.where && (
+            <>
+              {' · '}
+              <span className="pill" title={p.where === 'account' ? 'Saved on your account: on any device where you sign in' : 'Saved in this browser only'}>
+                {p.where === 'account' ? 'Account' : 'This browser'}
+              </span>
+            </>
+          )}
         </p>
       </div>
       <div className="card-actions">
@@ -186,7 +195,7 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
         <button
           className="icon-btn sm danger-text"
           onClick={async () => {
-            if (!(await confirmAction({ title: `Delete “${p.name}”?`, message: 'The project is removed from this browser. This cannot be undone. Export it first if you want a copy.', confirmLabel: 'Delete project', danger: true }))) return;
+            if (!(await confirmAction({ title: `Delete “${p.name}”?`, message: `The project is removed from ${p.where === 'account' ? 'your account, on every device' : 'this browser'}. This cannot be undone. Export it first if you want a copy.`, confirmLabel: 'Delete project', danger: true }))) return;
             await repo.delete(p.id);
             if (useProjectStore.getState().id === p.id) useProjectStore.setState({ id: undefined });
             await refresh();
@@ -256,5 +265,18 @@ export function LabCard({ lab, detailed }: { lab: Example; detailed?: boolean })
         </button>
       </div>
     </article>
+  );
+}
+
+/** Says once what the sign-in move did, so projects don't seem to jump around silently. */
+function MoveNote() {
+  const note = useProjectStore((s) => s.moveNote);
+  if (!note) return null;
+  const plural = (n: number) => (n === 1 ? 'project' : 'projects');
+  return (
+    <p className="muted small" role="status">
+      {note.moved > 0 && `Moved ${note.moved} ${plural(note.moved)} from this browser to your account. `}
+      {note.left > 0 && `${note.left} ${plural(note.left)} stayed in this browser because your account could not take ${note.left === 1 ? 'it' : 'them'} (it holds 25, or the cloud is not reachable). They move by themselves the next time you open Networky with room on your account.`}
+    </p>
   );
 }

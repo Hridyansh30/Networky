@@ -183,6 +183,11 @@ All under `/api/v1`, JSON, cookie session. Errors are
 | `POST /drills/:kind/sets` | user | `{ level }` → a drill set; the server draws the seed. 409 for engine-backed kinds. |
 | `POST /drill-sets/:id/finish` | user | `{ answers }` → replayed and graded; practice XP, capped at 30 a day. Retrying returns the first result. |
 | `GET /me/practice` | user | practice XP today and the cap |
+| `GET /me/projects` | user | your playground projects (no networks), newest first, and the caps |
+| `GET /me/projects/:id` | user | one project with its network |
+| `POST /me/projects` | user | `{ name, network, starred? }` → a new project. At most 25 per learner, 64 KB each (409, 413). |
+| `PUT /me/projects/:id` | user | any of `{ name, network, starred }`. At most 200 writes per project per UTC day (429). |
+| `DELETE /me/projects/:id` | user | deletes it. Another learner's project is a 404, like a missing one. |
 
 ## Importing phase 5 progress
 

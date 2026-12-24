@@ -9,6 +9,7 @@ import { api, ApiError, onEngineMismatch, onSignedOut, signInUrl } from '../api/
 import type { Me } from '../api/types';
 import { ENGINE_VERSION } from '../grading/grade';
 import { useProblemStore } from './problemStore';
+import { useProjectStore } from './projectStore';
 import { syncSignedInHint } from './signedInHint';
 import { useTopologyStore } from './topologyStore';
 
@@ -114,6 +115,8 @@ onEngineMismatch((v) => useAccountStore.setState({ staleEngine: v }));
 // The front door (public/gate.js) reads this hint; see signedInHint.ts.
 useAccountStore.subscribe((s, prev) => {
   if (s.status !== prev.status) syncSignedInHint(s.status);
+  // Projects: the account (with this browser as fallback) while signed in.
+  if (s.status !== prev.status && s.status !== 'loading') useProjectStore.getState().useAccount(s.status === 'signed-in');
 });
 // The session ended under us: drop to guest mode, the browser's own progress.
 onSignedOut(() => {

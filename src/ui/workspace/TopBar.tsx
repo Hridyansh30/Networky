@@ -1,4 +1,5 @@
 import { href, navigate } from '../../app/router';
+import { AccountRepository } from '../../storage/accountProjects';
 import { useProjectStore } from '../../store/projectStore';
 import { useSimStore } from '../../store/simStore';
 import { useTopologyStore } from '../../store/topologyStore';
@@ -8,16 +9,33 @@ import { Icon, Logo } from '../icons';
 import { openFileDialog } from '../openFile';
 import { useUiStore } from '../../store/uiStore';
 import { ThemeToggle } from '../TopNav';
+import { useAccountStore } from '../../store/accountStore';
+import { accountsRequired } from '../../store/signInToSubmit';
 
 export async function saveProject() {
   try {
     await useProjectStore.getState().save();
     const { id } = useProjectStore.getState();
     if (id) navigate({ page: 'workspace', projectId: id }, true);
-    useTopologyStore.getState().notify('Saved in this browser', 'info');
+    const where = useProjectStore.getState().savedWhere;
+    const signedIn = useProjectStore.getState().repo instanceof AccountRepository;
+    useTopologyStore.getState().notify(savedMessage(where, signedIn), 'info');
   } catch (e) {
     useTopologyStore.getState().notify(`Could not save: ${e instanceof Error ? e.message : e}`);
   }
+}
+
+/**
+ * What a save says. A guest's save lives only in this browser, and on a
+ * shared computer the next person to sign in takes it into their account
+ * (Kavya's rule: saving is the learner's responsibility). So where accounts
+ * exist, the guest is told to sign in to keep it.
+ */
+export function savedMessage(where: 'account' | 'browser' | null, signedIn: boolean): string {
+  if (where === 'account') return 'Saved to your account';
+  if (signedIn) return 'Saved in this browser: your account could not be reached';
+  const { status, meta } = useAccountStore.getState();
+  return accountsRequired(status, meta) ? 'Saved in this browser only. Sign in to keep it on your account.' : 'Saved in this browser';
 }
 
 export function TopBar() {
@@ -69,7 +87,7 @@ export function TopBar() {
         >
           <Icon.Folder size={16} /> Open
         </button>
-        <button className="btn sm ghost" onClick={saveProject} title="Save in this browser (Ctrl+S)">
+        <button className="btn sm ghost" onClick={saveProject} title="Save (Ctrl+S): to your account when signed in, otherwise in this browser">
           <Icon.Save size={16} /> Save
         </button>
         <button className="btn sm ghost" onClick={() => useUiStore.getState().setInterop('import')} title="Import a Cisco IOS configuration">

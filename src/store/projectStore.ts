@@ -3,11 +3,16 @@
 
 import { create } from 'zustand';
 import { EXAMPLES, type Example } from '../model/examples';
+import { AccountRepository, moveBrowserProjects } from '../storage/accountProjects';
 import { createRepository, type ProjectRepository, type ProjectSummary } from '../storage/projectRepository';
 import { useTopologyStore } from './topologyStore';
 
 interface ProjectState {
   repo: ProjectRepository;
+  /** Where the last save went: the account, or this browser (a guest, or the cloud fallback). */
+  savedWhere: 'account' | 'browser' | null;
+  /** After sign-in: how many browser projects moved to the account, and how many couldn't. */
+  moveNote: { moved: number; left: number } | null;
   /** Saved id of the open project; undefined until first saved. */
   id?: string;
   name: string;
@@ -28,10 +33,19 @@ interface ProjectState {
   save(): Promise<void>;
   rename(name: string): void;
   isDirty(): boolean;
+  /** Signed in: the account first, this browser as fallback. Signed out: this browser. */
+  useAccount(signedIn: boolean): void;
+  /** Moves this browser's projects to the account (runs by itself after sign-in). */
+  moveToAccount(): Promise<void>;
 }
 
+/** This browser's projects: a guest's store, and the signed-in fallback. */
+const browserRepo = createRepository();
+
 export const useProjectStore = create<ProjectState>()((set, get) => ({
-  repo: createRepository(),
+  repo: browserRepo,
+  savedWhere: null,
+  moveNote: null,
   name: 'Untitled',
   savedTopology: useTopologyStore.getState().topology,
   savedLayout: useTopologyStore.getState().layout,
@@ -72,12 +86,31 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
   async save() {
     const { topology, layout } = useTopologyStore.getState();
     const saved = await get().repo.save({ id: get().id, name: get().name, file: { topology, layout } });
-    set({ id: saved.id, name: saved.name, savedTopology: topology, savedLayout: layout });
+    set({ id: saved.id, name: saved.name, savedTopology: topology, savedLayout: layout, savedWhere: saved.where ?? 'browser' });
     await get().refresh();
   },
 
   rename(name) {
     set({ name: name.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80) || 'Untitled' });
+  },
+
+  useAccount(signedIn) {
+    const want = signedIn ? 'account' : 'browser';
+    if ((get().repo instanceof AccountRepository ? 'account' : 'browser') === want) return;
+    set({ repo: signedIn ? new AccountRepository(browserRepo) : browserRepo, moveNote: null });
+    void (signedIn ? get().moveToAccount() : Promise.resolve())
+      .catch(() => {})
+      .then(() => get().refresh())
+      .catch(() => {});
+  },
+
+  async moveToAccount() {
+    if (!(get().repo instanceof AccountRepository)) return;
+    const { moved, left } = await moveBrowserProjects(browserRepo);
+    // The open project may be one that just moved: keep saving it on the account.
+    const open = get().id;
+    if (open && moved.has(open)) set({ id: moved.get(open) });
+    if (moved.size || left) set({ moveNote: { moved: moved.size, left } });
   },
 
   isDirty() {
