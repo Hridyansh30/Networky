@@ -1,6 +1,6 @@
 // A tiny hash router:
-//   #/                      home
-//   #/problems              the problem list
+//   #/                      the problem list (the default page, like LeetCode's problem set)
+//   #/problems              the problem list (#/home, an old link, lands here too)
 //   #/problems/<slug>       one problem, in the workspace
 //   #/learn                 tracks and labs
 //   #/playground            the free workspace (#/workspace still works: old links)
@@ -18,7 +18,6 @@
 import { useSyncExternalStore } from 'react';
 
 export type Route =
-  | { page: 'home' }
   | { page: 'projects' }
   | { page: 'learn' }
   | { page: 'workspace'; projectId?: string }
@@ -57,7 +56,7 @@ export function parseRoute(hash: string): Route {
       if (!parts[1] || !SLUG.test(parts[1])) return { page: 'contests' };
       return parts[2] && SLUG.test(parts[2]) ? { page: 'contest-problem', slug: parts[1], problem: parts[2] } : { page: 'contest', slug: parts[1] };
     case 'u':
-      return parts[1] && HANDLE.test(parts[1]) ? { page: 'profile', handle: parts[1] } : { page: 'home' };
+      return parts[1] && HANDLE.test(parts[1]) ? { page: 'profile', handle: parts[1] } : { page: 'problems' };
     case 'drills': {
       if (!parts[1] || !KIND.test(parts[1])) return { page: 'drills' };
       const q = new URLSearchParams(query);
@@ -75,12 +74,12 @@ export function parseRoute(hash: string): Route {
     case 'workspace':
       return { page: 'workspace', projectId: parts[1] && ID.test(parts[1]) ? parts[1] : undefined };
     default:
-      return { page: 'home' };
+      // '', '#/', the old '#/home' and anything unknown: the problem list.
+      return { page: 'problems' };
   }
 }
 
 export function href(r: Route): string {
-  if (r.page === 'home') return '#/';
   if (r.page === 'workspace') return r.projectId ? `#/workspace/${r.projectId}` : '#/playground';
   if (r.page === 'problem') return `#/problems/${r.slug}`;
   if (r.page === 'lab') return r.labId ? `#/lab/${r.labId}` : '#/learn';

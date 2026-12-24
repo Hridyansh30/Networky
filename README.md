@@ -59,7 +59,7 @@ The engine imports the model and nothing from React. `src/engine/simulation.test
 
 ### What you can do
 
-- **Pages:** Home, Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
+- **Pages:** Problems (the default page at `#/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
 - **Lab links:** `#/lab/<id>` opens a fresh, unsaved copy of a sample lab in the workspace (ids are the `id` field in `src/model/examples.ts`, e.g. `#/lab/ospf-cheapest-path`). An unknown id goes to Learn; unsaved work is never replaced without asking.
 - **Workspace:** device palette and a topology outline on the left, the canvas in the middle, an inspector on the right, and a bottom panel with results, the event list, configuration issues and lab exercises.
 - **Device window:** double-click a device.
@@ -111,7 +111,7 @@ interop/  importers and exporters: Cisco IOS config in/out, Terraform for AWS, N
 storage/  ProjectRepository interface: IndexedDB in the browser, memory in tests
 store/    Zustand stores: topology (+ undo), simulation, terminals, project, UI
 ui/       React: workspace components, device window, Desktop app registry (ui/apps)
-pages/    Home, Projects, Learn, Workspace (hash router in app/router.ts)
+pages/    Problems, Projects, Learn, Workspace (hash router in app/router.ts)
 ```
 
 Dependencies only point down the list: the model knows nothing above it, and the engine knows nothing about React. The CLI and the forms call the **same** model ops, so they can never disagree.

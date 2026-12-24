@@ -9,7 +9,6 @@ import { AccountMenu } from './AccountMenu';
 import { Icon, Logo } from './icons';
 
 const LINKS: readonly [Route, string, (typeof Icon)[keyof typeof Icon], Route['page'][]][] = [
-  [{ page: 'home' }, 'Home', Icon.Home, ['home']],
   [{ page: 'problems' }, 'Problems', Icon.Code, ['problems', 'problem']],
   [{ page: 'learn' }, 'Learn', Icon.Book, ['learn']],
   [{ page: 'drills' }, 'Drills', Icon.Zap, ['drills', 'drill']],
@@ -28,7 +27,7 @@ export function TopNav() {
   const server = useAccountStore((s) => s.status === 'guest' || s.status === 'signed-in');
   return (
     <header className="topnav">
-      <a className="brand" href={href({ page: 'home' })}>
+      <a className="brand" href={href({ page: 'problems' })}>
         <Logo />
         <span>Networky</span>
       </a>

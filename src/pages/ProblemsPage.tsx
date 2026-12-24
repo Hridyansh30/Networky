@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { href, navigate } from '../app/router';
 import { dailyProblem, PROBLEMS, problemNumber, TOPICS, TRACKS } from '../problems/catalog';
 import type { Difficulty, ProblemSpec } from '../problems/spec';
-import { ACCEPTANCE_MIN_TRIED, learnerStats, statusOf, trackProgress, type Status } from '../problems/stats';
+import { ACCEPTANCE_MIN_TRIED, continueWith, learnerStats, statusOf, trackProgress, type Status } from '../problems/stats';
 import { DeviceIcon, Icon } from '../ui/icons';
 import { TopNav, useProgress } from '../ui/TopNav';
 import { useApi } from '../api/useApi';
@@ -114,6 +114,7 @@ export function ProblemsPage() {
   }, [query, topic, difficulty, sort]);
 
   const stats = learnerStats(progress, PROBLEMS);
+  const resume = continueWith(progress, PROBLEMS);
   const daily = dailyProblem(now);
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -260,6 +261,11 @@ export function ProblemsPage() {
                 );
               })}
             </div>
+            {resume && (
+              <a className="btn btn-primary resume" href={href({ page: 'problem', slug: resume.slug })}>
+                Continue: {resume.title} <Icon.ArrowRight size={16} />
+              </a>
+            )}
           </section>
 
           <section className="rail-card">

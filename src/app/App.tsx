@@ -3,7 +3,6 @@ import { ContestPage, ContestsPage } from '../pages/ContestsPage';
 import { ContestProblemPage } from '../pages/ContestProblemPage';
 import { DrillSetPage, DrillsPage } from '../pages/DrillsPage';
 import { contestBySlug } from '../contests';
-import { HomePage } from '../pages/HomePage';
 import { LeaderboardPage } from '../pages/LeaderboardPage';
 import { LearnPage } from '../pages/LearnPage';
 import { ProblemPage } from '../pages/ProblemPage';
@@ -24,8 +23,6 @@ import { applyTheme } from './theme';
 
 function title(route: Route): string {
   switch (route.page) {
-    case 'home':
-      return 'Networky';
     case 'problems':
       return 'Problems · Networky';
     case 'problem':
@@ -66,7 +63,6 @@ export function App() {
   return (
     <>
       <IconDefs />
-      {route.page === 'home' && <HomePage />}
       {route.page === 'problems' && <ProblemsPage />}
       {route.page === 'problem' && <ProblemPage key={route.slug} slug={route.slug} />}
       {route.page === 'projects' && <ProjectsPage />}

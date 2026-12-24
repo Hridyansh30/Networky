@@ -3,8 +3,9 @@ import { href, parseRoute } from './router';
 
 describe('router', () => {
   it.each([
-    ['', { page: 'home' }],
-    ['#/', { page: 'home' }],
+    ['', { page: 'problems' }],
+    ['#/', { page: 'problems' }],
+    ['#/home', { page: 'problems' }],
     ['#/projects', { page: 'projects' }],
     ['#/learn', { page: 'learn' }],
     ['#/workspace', { page: 'workspace', projectId: undefined }],
@@ -15,11 +16,11 @@ describe('router', () => {
     ['#/problems/first-ping', { page: 'problem', slug: 'first-ping' }],
     ['#/problems/Bad_Slug', { page: 'problems' }],
     ['#/problems/../x', { page: 'problems' }],
-    ['#/nonsense', { page: 'home' }],
+    ['#/nonsense', { page: 'problems' }],
     ['#/drills', { page: 'drills' }],
     ['#/u/ada-l', { page: 'profile', handle: 'ada-l' }],
-    ['#/u/<script>', { page: 'home' }],
-    ['#/u/', { page: 'home' }],
+    ['#/u/<script>', { page: 'problems' }],
+    ['#/u/', { page: 'problems' }],
     ['#/drills/subnet-range', { page: 'drill', kind: 'subnet-range', level: 1 }],
     ['#/drills/subnet-range?level=3&seed=81723', { page: 'drill', kind: 'subnet-range', level: 3, seed: 81723 }],
     ['#/drills/subnet-range?level=9&seed=-1', { page: 'drill', kind: 'subnet-range', level: 1 }],

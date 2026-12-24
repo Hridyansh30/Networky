@@ -144,22 +144,8 @@ textarea { font-family: var(--font-mono); font-size: var(--fs-sm); width: 100%; 
 .topnav nav a.active { color: var(--accent); background: var(--accent-soft); }
 .topnav-end { margin-left: auto; }
 
-.home { width: min(1240px, 100%); margin: 0 auto; padding: clamp(32px, 7vw, 96px) clamp(16px, 4vw, 48px) 80px; display: flex; flex-direction: column; gap: clamp(48px, 8vw, 96px); }
-.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(24px, 5vw, 72px); align-items: center; }
-.hero-text { display: flex; flex-direction: column; gap: var(--space-5); align-items: flex-start; }
-.hero h1 { font-size: var(--fs-hero); letter-spacing: -0.02em; line-height: 1.05; }
-.hero h1 span { display: block; font-size: 0.58em; margin-top: 10px; color: var(--text-muted); font-weight: 600; }
-.hero h1 em { font-style: normal; color: var(--accent); }
 .lead { font-size: var(--fs-lg); color: var(--text-muted); max-width: 34em; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.hero-art { width: 100%; height: auto; }
 .hero-link { stroke: var(--border-strong); stroke-width: 3; }
-.hero-packet { fill: var(--accent); }
-.features { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
-.feature { display: flex; gap: var(--space-4); padding: var(--space-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.feature h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
-.feature p { color: var(--text-muted); font-size: var(--fs-sm); }
-.feature-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent); flex: none; }
 
 .content { width: min(1320px, 100%); margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 48px) 80px; display: flex; flex-direction: column; gap: clamp(32px, 5vw, 56px); }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); flex-wrap: wrap; }
@@ -484,11 +470,8 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 @media (max-width: 1100px) {
   .workspace { grid-template-columns: 220px minmax(0, 1fr) 340px; }
   .topbar .btn.ghost { padding: 6px 8px; }
-  .features { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; }
-  .features { grid-template-columns: 1fr; }
   .topnav { gap: var(--space-3); }
   .topnav nav a { padding: 8px 10px; }
   .workspace { height: auto; min-height: 100vh; grid-template-columns: 1fr; grid-template-rows: auto 260px 60vh auto auto; grid-template-areas: 'top' 'left' 'canvas' 'inspector' 'dock'; overflow: visible; }
@@ -606,6 +589,7 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .rail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
 .rail-card h2 { font-size: var(--fs-lg); display: inline-flex; align-items: center; gap: 8px; }
 .rail-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.rail-card .resume { justify-content: space-between; width: 100%; margin-top: var(--space-4); }
 .rail-head a { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: var(--fw-medium); }
 .progress-body { display: flex; align-items: center; gap: var(--space-5); }
 .ring { width: 112px; height: 112px; flex: none; }
@@ -633,9 +617,6 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .daily-tags { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .rail-card .btn-primary { align-self: flex-start; }
 
-.dashboard { display: flex; flex-direction: column; gap: var(--space-5); }
-.dash-title { font-size: var(--fs-xl); }
-.dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 
 .tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-5); }
 .track { padding: var(--space-5); gap: var(--space-3); }
@@ -716,7 +697,7 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 @media (max-width: 860px) {
   .problems-head { grid-template-columns: 1fr; }
   .problems-art { display: none; }
-  .entry-cards, .dash-grid { grid-template-columns: 1fr; }
+  .entry-cards { grid-template-columns: 1fr; }
   .xp-count { display: none; }
   .workspace.problem-mode { grid-template-columns: 1fr; grid-template-rows: auto auto 60vh auto auto; }
   .problem-panel { max-height: none; }
