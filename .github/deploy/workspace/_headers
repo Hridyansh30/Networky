@@ -14,3 +14,7 @@
 # gets a new URL. These can be cached forever; index.html must not be.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The landing page, built into this site at welcome/ (scripts/build-landing.mjs).
+/welcome/assets/*
+  Cache-Control: public, max-age=31536000, immutable

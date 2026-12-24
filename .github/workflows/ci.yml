@@ -1,4 +1,7 @@
 # One pipeline for both apps: check -> (browser tests) -> deploy.
+# One site is deployed: the workspace, with the landing page built into it at
+# /welcome/ (scripts/build-landing.mjs). The landing job only checks landing/
+# on its own.
 # Design notes and the repo owner's setup steps: docs/ci-cd.md
 name: CI/CD
 
@@ -6,7 +9,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch: # manual run: checks and (on main) redeploys BOTH apps
+  workflow_dispatch: # manual run: checks both apps and (on main) redeploys the site
 
 # Default for every job: read the code, nothing else. Jobs ask for more only
 # if they need it (none do today).
@@ -24,7 +27,6 @@ env:
   # Not secrets: these end up in public HTML or URLs anyway. Set them under
   # Settings -> Secrets and variables -> Actions -> Variables.
   WORKSPACE_PROJECT: ${{ vars.CF_PAGES_PROJECT_WORKSPACE || 'networky' }}
-  LANDING_PROJECT: ${{ vars.CF_PAGES_PROJECT_LANDING || 'networky-landing' }}
 
 jobs:
   # Decide which apps this change touches. Done here instead of with
@@ -62,8 +64,9 @@ jobs:
       run:
         working-directory: ${{ matrix.app.dir }}
     env:
-      # Only the landing build reads this. The fallback lets PRs build before
-      # the variable exists; the deploy job refuses to ship it to production.
+      # Only the landing job's standalone build reads this (its own checks). The
+      # deployed site builds the landing page with '../' instead
+      # (scripts/build-landing.mjs), so nothing deployed ever links here.
       VITE_WORKSPACE_URL: ${{ vars.WORKSPACE_URL || 'https://app.example.com/' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,10 +78,17 @@ jobs:
           dir: ${{ matrix.app.dir }}
           node-version: ${{ env.NODE_VERSION }}
 
-      # Landing only: optional absolute site URL for og:image tags. Set only
+      # Workspace only: its build includes the landing page (build:landing),
+      # so it needs landing/'s dependencies too.
+      - name: Install the landing page's dependencies
+        if: matrix.app.name == 'workspace'
+        working-directory: landing
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # Optional absolute site URL for the landing page's og:image tags. Set only
       # when the variable exists, because an empty value would fail the build.
       - name: Optional landing site URL
-        if: matrix.app.name == 'landing' && vars.LANDING_URL != ''
+        if: vars.LANDING_URL != ''
         env:
           LANDING_URL: ${{ vars.LANDING_URL }}
         run: echo "VITE_SITE_URL=$LANDING_URL" >> "$GITHUB_ENV"
@@ -148,13 +158,14 @@ jobs:
           if-no-files-found: error
 
   deploy:
-    name: Deploy ${{ matrix.app.name }} (${{ github.event_name == 'pull_request' && 'preview' || 'production' }})
+    # Only the workspace's site is deployed; the landing page is inside it.
+    name: Deploy site (${{ github.event_name == 'pull_request' && 'preview' || 'production' }})
     needs: [changes, check]
     # Production: only main, only after every check passed.
     # Preview: only PRs from branches of this repo. Fork and Dependabot PRs get
     # no secrets (by GitHub's design), so they are checked but not deployed.
     if: >-
-      needs.changes.outputs.apps != '[]' &&
+      contains(needs.changes.outputs.apps, '"workspace"') &&
       (
         (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
         (github.event_name == 'pull_request' &&
@@ -163,18 +174,14 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
     # The token lives in these environments, not at repo level. "production"
     # only accepts jobs from main (set in the environment's settings).
     environment:
       name: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
       url: ${{ steps.deploy.outputs.url }}
-    # One production deploy per app at a time, in commit order.
+    # One production deploy at a time, in commit order.
     concurrency:
-      group: deploy-${{ matrix.app.name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}
+      group: deploy-site-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}
       cancel-in-progress: false
     steps:
       # Needed only for the local deploy action; no credentials kept.
@@ -182,12 +189,6 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github
-
-      - name: Refuse to ship placeholder links
-        if: matrix.app.name == 'landing' && github.event_name != 'pull_request' && vars.WORKSPACE_URL == ''
-        run: |
-          echo "::error::Repository variable WORKSPACE_URL is not set, so the landing page would link to app.example.com. See docs/ci-cd.md."
-          exit 1
 
       # Until the owner adds the host secrets, previews are skipped with a
       # notice instead of failing every PR. Production fails loudly.
@@ -209,7 +210,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.creds.outputs.ok == 'true'
         with:
-          name: dist-${{ matrix.app.name }}
+          name: dist-workspace
           path: _site
 
       - id: deploy
@@ -217,7 +218,7 @@ jobs:
         uses: ./.github/actions/deploy-static
         with:
           dir: _site
-          project: ${{ matrix.app.name == 'landing' && env.LANDING_PROJECT || env.WORKSPACE_PROJECT }}
+          project: ${{ env.WORKSPACE_PROJECT }}
           production: ${{ github.event_name != 'pull_request' }}
           preview-name: pr-${{ github.event.pull_request.number }}
           api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -227,8 +228,7 @@ jobs:
         if: steps.creds.outputs.ok == 'true'
         env:
           URL: ${{ steps.deploy.outputs.url }}
-          APP: ${{ matrix.app.name }}
-        run: 'echo "### $APP deployed: $URL" >> "$GITHUB_STEP_SUMMARY"'
+        run: 'echo "### Site deployed: $URL (landing page at welcome/)" >> "$GITHUB_STEP_SUMMARY"'
 
   # The Terraform exporter's output, checked by Terraform itself. The unit
   # tests compare HCL text; only `terraform validate` knows whether every AWS

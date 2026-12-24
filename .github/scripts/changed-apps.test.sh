@@ -15,13 +15,13 @@ expect() { # $1 = description, $2 = files, $3 = expected apps
 
 if [ -f landing/package.json ]; then
   expect "workspace source"     "src/ui/App.tsx"                  "[$W]"
-  expect "landing source"       "landing/src/main.ts"             "[$L]"
+  expect "landing source"       "landing/src/main.ts"             "[$W,$L]"
   expect "both"                 $'src/a.ts\nlanding/index.html'   "[$W,$L]"
   expect "pipeline change"      ".github/workflows/ci.yml"        "[$W,$L]"
   expect "docs only"            $'README.md\ndocs/ci-cd.md'       "[]"
   expect "landing readme only"  "landing/README.md"               "[]"
   expect "root lockfile"        "package-lock.json"               "[$W]"
-  expect "landing lockfile"     "landing/package-lock.json"       "[$L]"
+  expect "landing lockfile"     "landing/package-lock.json"       "[$W,$L]"
 else
   expect "workspace source"     "src/ui/App.tsx"                  "[$W]"
   expect "no landing app yet"   "landing/src/main.ts"             "[]"

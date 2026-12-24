@@ -1,7 +1,11 @@
-// The landing page and the workspace are two separate deploys, so the landing
-// page has to be told where the workspace lives. That address comes from the
-// VITE_WORKSPACE_URL environment variable and is baked into the HTML at build
-// time (see vite.config.ts).
+// The landing page has to be told where the workspace lives. That address
+// comes from the VITE_WORKSPACE_URL environment variable and is baked into the
+// HTML at build time (see vite.config.ts).
+//
+// Normally the landing page is built INTO the workspace's site, at /welcome/
+// (scripts/build-landing.mjs), and the value is SAME_SITE ('../'): one level up
+// is the workspace, on the same origin, whatever folder the site lives in.
+// A standalone landing deploy can still give an absolute URL instead.
 //
 // It ends up inside href="...", so it is checked here first:
 //   - it must parse as an absolute URL
@@ -42,7 +46,11 @@ export function parsePublicUrl(name: string, raw: string | undefined): Workspace
   return { ok: true, url: url.href };
 }
 
+/** The landing page sits in the workspace's site, one folder down (/welcome/). */
+export const SAME_SITE = '../';
+
 export function parseWorkspaceUrl(raw: string | undefined): WorkspaceUrlResult {
+  if (raw?.trim() === SAME_SITE) return { ok: true, url: SAME_SITE };
   return parsePublicUrl('VITE_WORKSPACE_URL', raw);
 }
 

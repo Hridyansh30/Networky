@@ -3,7 +3,8 @@
 #   apps=[{"name":"workspace","dir":"."},{"name":"landing","dir":"landing"}]
 #
 # Rules
-#   landing/**            -> landing
+#   landing/**            -> both (the workspace build includes the landing
+#                            page at /welcome/, see scripts/build-landing.mjs)
 #   .github/**            -> both (the pipeline itself changed)
 #   anything else         -> workspace
 #   *.md, docs/**, LICENSE are ignored (no build is affected)
@@ -36,7 +37,7 @@ else
     case "$f" in
       .github/*)                      workspace=1; landing=1 ;;
       *.md|docs/*|LICENSE|LICENSE.*)  ;;
-      landing/*)                      landing=1 ;;
+      landing/*)                      workspace=1; landing=1 ;;
       *)                              workspace=1 ;;
     esac
   done <<< "$files"

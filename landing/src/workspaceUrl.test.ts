@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeAttribute, parsePublicUrl, parseWorkspaceUrl, socialTags } from './workspaceUrl';
+import { escapeAttribute, parsePublicUrl, parseWorkspaceUrl, SAME_SITE, socialTags } from './workspaceUrl';
 
 describe('parseWorkspaceUrl', () => {
   it('accepts an https URL and normalises it', () => {
@@ -14,6 +14,13 @@ describe('parseWorkspaceUrl', () => {
     expect(parseWorkspaceUrl('http://localhost:5173').ok).toBe(true);
     expect(parseWorkspaceUrl('http://127.0.0.1:5173').ok).toBe(true);
     expect(parseWorkspaceUrl('http://app.networky.dev').ok).toBe(false);
+  });
+
+  it("accepts exactly '../' for the build inside the workspace's site", () => {
+    expect(parseWorkspaceUrl('../')).toEqual({ ok: true, url: SAME_SITE });
+    expect(parseWorkspaceUrl(' ../ ')).toEqual({ ok: true, url: SAME_SITE });
+    expect(parseWorkspaceUrl('../..').ok).toBe(false);
+    expect(parseWorkspaceUrl('../x/').ok).toBe(false);
   });
 
   it('refuses missing, relative and malformed values', () => {

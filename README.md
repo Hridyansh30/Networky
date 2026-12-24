@@ -10,9 +10,10 @@ Build a network on a canvas, configure each device, save it and load it back. Th
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm ci --prefix landing   # once: the build includes the landing page
+npm run dev        # http://localhost:5173 (the app only; no front door in dev)
 npm test           # all unit, UI and server tests (see Tests below)
-npm run build      # type-check + production build
+npm run build      # type-check + production build, landing page at dist/welcome/
 ```
 
 ### How to use
@@ -59,7 +60,8 @@ The engine imports the model and nothing from React. `src/engine/simulation.test
 
 ### What you can do
 
-- **Pages:** Problems (the default page at `#/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
+- **Front door:** like LeetCode, the bare address shows the landing page (`landing/`, built into the site at `/welcome/`) to visitors who are not signed in and the problems to signed-in learners. Links with a route (`#/problems`, `#/lab/<id>`, ...) always open the app. See [landing/README.md](landing/README.md).
+- **Pages:** Problems (the app's default page at `#/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
 - **Lab links:** `#/lab/<id>` opens a fresh, unsaved copy of a sample lab in the workspace (ids are the `id` field in `src/model/examples.ts`, e.g. `#/lab/ospf-cheapest-path`). An unknown id goes to Learn; unsaved work is never replaced without asking.
 - **Workspace:** device palette and a topology outline on the left, the canvas in the middle, an inspector on the right, and a bottom panel with results, the event list, configuration issues and lab exercises.
 - **Device window:** double-click a device.

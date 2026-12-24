@@ -67,8 +67,22 @@ function csp(): Plugin {
   };
 }
 
+/**
+ * Production only: the front door (public/gate.js) runs first, before the
+ * app's bundle. A plain classic script from this origin, so the CSP's
+ * script-src 'self' allows it. Not in dev: `npm run dev` has no landing page
+ * at welcome/ (scripts/build-landing.mjs builds it into dist/ only).
+ */
+function frontDoor(): Plugin {
+  return {
+    name: 'networky-front-door',
+    apply: 'build',
+    transformIndexHtml: (html) => html.replace('<title>', '<script src="./gate.js"></script>\n    <title>'),
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), csp(), devApi()],
+  plugins: [react(), csp(), frontDoor(), devApi()],
   base: './', // relative asset paths: the build works from any folder or host
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts'],

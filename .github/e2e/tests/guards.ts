@@ -7,6 +7,11 @@ import type { Page } from '@playwright/test';
  */
 export function watchForProblems(page: Page): string[] {
   const problems: string[] = [];
+  // `vite preview` serves the built files only, no API, so /api/v1/meta would
+  // be a 404 on every page. Answer it like a deployed site that has no
+  // database yet ({ ready: false }): the app's designed fallback, guest mode
+  // in this browser. Any other failing request still fails the test.
+  void page.route('**/api/v1/meta', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":false}' }));
   page.on('pageerror', (e) => problems.push(`uncaught: ${e.message}`));
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(`console: ${m.text()}`);

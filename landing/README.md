@@ -1,17 +1,26 @@
 # Networky landing page
 
-The public front door for Networky. It is a separate app from the workspace
-(the simulator in the repo root) and is built and deployed on its own.
+The public front door for Networky. It is its own small app (no React, no
+shared code with the workspace), but it ships **inside the workspace's site**,
+at `/welcome/`:
 
 ```
 networky/
-├── src/ …          the workspace (React app, deploy #1, e.g. app.networky.dev)
-└── landing/        this page (static site, deploy #2, e.g. networky.dev)
+├── src/ …          the workspace (React app)
+├── public/gate.js  the front door: bare address → welcome/ unless signed in
+└── landing/        this page, built into dist/welcome/ by scripts/build-landing.mjs
 ```
 
-The two apps share no code and no build. The landing page only *links* to the
-workspace; where the workspace lives is configured with one environment
-variable.
+Why one site, like LeetCode: a signed-in learner should skip this page and go
+straight to the problems. Only the workspace's address can tell who is signed
+in (the session cookie is host-only and httpOnly), and free `*.pages.dev`
+addresses cannot share cookies, so a separate landing site could never know.
+The app leaves a harmless "signed in" hint in localStorage
+(`src/store/signedInHint.ts`) that `gate.js` reads before the app loads. Any
+link with a route (`#/problems`, `#/lab/<id>`, ...) skips the front door.
+
+Inside the site, `VITE_WORKSPACE_URL` is `../` (one folder up). An absolute
+URL still works for a standalone build.
 
 ## Run it
 
@@ -72,19 +81,10 @@ Set but invalid: the build fails, same rules as the workspace URL.
 
 ## Deploy
 
-Any static host works. Create a second project on the host that points at the
-same repository with:
-
-| Setting | Value |
-| --- | --- |
-| Root directory | `landing` |
-| Install | `npm install` |
-| Build | `npm run build` |
-| Output | `landing/dist` |
-| Env var | `VITE_WORKSPACE_URL=https://<your workspace domain>/` |
-
-Changing the workspace domain later means changing that variable and
-rebuilding the landing page. Nothing in the workspace changes.
+Nothing to deploy on its own: `npm run build` in the repo root builds this page
+into `dist/welcome/` (run `npm ci --prefix landing` once first), and CI ships
+that one folder. `npm run build` here still makes a standalone copy in
+`landing/dist` for local checks; it needs `VITE_WORKSPACE_URL` (below).
 
 ### Security headers
 

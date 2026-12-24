@@ -9,6 +9,7 @@ import { api, ApiError, onEngineMismatch, onSignedOut, signInUrl } from '../api/
 import type { Me } from '../api/types';
 import { ENGINE_VERSION } from '../grading/grade';
 import { useProblemStore } from './problemStore';
+import { syncSignedInHint } from './signedInHint';
 import { useTopologyStore } from './topologyStore';
 
 export type AccountStatus = 'loading' | 'unavailable' | 'guest' | 'signed-in';
@@ -79,7 +80,11 @@ export const useAccountStore = create<AccountState>()((set, get) => ({
   },
 
   signIn() {
-    location.assign(signInUrl());
+    // Come back to the page you were on. From the bare address, come back to
+    // the problems: '/' alone would meet the front door (public/gate.js)
+    // before the app had a chance to note the new sign-in.
+    const hash = location.hash;
+    location.assign(signInUrl(!hash || hash === '#' || hash === '#/' ? '/#/problems' : `/${hash}`));
   },
 
   async devSignIn(handle) {
@@ -106,6 +111,10 @@ export const useAccountStore = create<AccountState>()((set, get) => ({
 }));
 
 onEngineMismatch((v) => useAccountStore.setState({ staleEngine: v }));
+// The front door (public/gate.js) reads this hint; see signedInHint.ts.
+useAccountStore.subscribe((s, prev) => {
+  if (s.status !== prev.status) syncSignedInHint(s.status);
+});
 // The session ended under us: drop to guest mode, the browser's own progress.
 onSignedOut(() => {
   if (useAccountStore.getState().status !== 'signed-in') return;

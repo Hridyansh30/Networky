@@ -2,18 +2,25 @@
 
 Every pull request is linted, type-checked, unit-tested, built and opened in a
 real browser. Only code that passed all of that reaches `main`, and only `main`
-reaches the live sites. Each PR also gets its own preview URL.
+reaches the live site. Each PR also gets its own preview URL.
+
+There is **one site**: the workspace, with the landing page built into it at
+`/welcome/` (`scripts/build-landing.mjs`). Like LeetCode, the bare address
+shows the landing page to visitors who are not signed in and the problems to
+signed-in learners (`public/gate.js`). Two sites could not do that: the sign-in
+cookie belongs to the workspace's address only, and free `*.pages.dev`
+addresses cannot share cookies.
 
 ```
 PR / push
    │
    ▼
 changes ──► terraform ─────────┐  export every sample lab → terraform fmt -check → terraform validate
-   │        check (workspace) ─┤  lint → typecheck → unit tests → build → audit
+   │        check (workspace) ─┤  lint → typecheck → unit tests → build (+ landing at welcome/) → audit
    │        check (landing)  ──┤  → browser smoke tests on the production build
    │                           │  → upload dist/ (the exact files that were tested)
    │                           ▼
-   │                      deploy (per app)
+   │                      deploy (the workspace's site only)
    │                        PR from this repo → preview  (pr-<n>.<project>.pages.dev)
    │                        push to main      → production
    ▼
@@ -155,20 +162,20 @@ Only the repo owner can do these. About 20 minutes. Do them in this order.
 ### 1. Cloudflare (once)
 
 1. Create a free Cloudflare account, open **Workers & Pages**.
-2. Create both projects as **Direct Upload**, not "Connect to Git" (see
+2. Create the project as **Direct Upload**, not "Connect to Git" (see
    decision 1). From any terminal:
    ```bash
    npx wrangler@4.152.0 login
    npx wrangler@4.152.0 pages project create networky --production-branch=main
-   npx wrangler@4.152.0 pages project create networky-landing --production-branch=main
    ```
-   If those names are taken, pick others and set the repo variables
-   `CF_PAGES_PROJECT_WORKSPACE` / `CF_PAGES_PROJECT_LANDING` to them.
+   If that name is taken, pick another and set the repo variable
+   `CF_PAGES_PROJECT_WORKSPACE` to it. (No separate landing project: the
+   landing page ships inside this one.)
 3. **My Profile → API Tokens → Create Token → Custom token**. Permission:
    *Account → Cloudflare Pages → Edit*. Account resources: only your account.
    Nothing else. Set an expiry (e.g. 1 year) and a calendar reminder.
 4. Copy your **Account ID** (right sidebar of the Workers & Pages overview).
-5. Optional: add custom domains under each project → *Custom domains*.
+5. Optional: add a custom domain under the project → *Custom domains*.
 
 ### 2. GitHub environments and secrets
 
@@ -188,13 +195,11 @@ Only the repo owner can do these. About 20 minutes. Do them in this order.
 
 **Settings → Secrets and variables → Actions → Variables** (repository):
 
-- `WORKSPACE_URL` = the workspace's live URL with a trailing slash, e.g.
-  `https://networky.pages.dev/` or your custom domain. The landing page's
-  buttons point here. It is a *variable*, not a secret: it ends up in public
-  HTML. Production landing deploys refuse to run without it.
+- No `WORKSPACE_URL` needed any more: the landing page's buttons point one
+  folder up (`../`), at the site they are part of.
 
-- `LANDING_URL` (optional) = the landing page's own live URL, e.g.
-  `https://networky-landing.pages.dev/`. Adds link-preview images (og:image).
+- `LANDING_URL` (optional) = the landing page's live URL, e.g.
+  `https://networky.pages.dev/welcome/`. Adds link-preview images (og:image).
   Must be https.
 
 Until the secrets exist, PR previews are skipped with a notice instead of
@@ -241,8 +246,10 @@ first, then:
 1. Open a PR that changes one line in `src/`. Expect: `Check workspace`, no
    landing job, a preview link on the PR's *Deployments* box, `CI passed`
    green.
-2. Merge it. Expect a production deploy of the workspace only.
-3. **Actions → CI/CD → Run workflow** on `main` redeploys both apps.
+2. Merge it. Expect a production deploy of the site.
+3. A PR that changes only `landing/` runs both checks (the site includes the
+   landing page) and deploys the site.
+4. **Actions → CI/CD → Run workflow** on `main` redeploys the site.
 
 ## Day to day
 
@@ -253,7 +260,7 @@ first, then:
   working. Fix it in that branch or close the PR.
 - **Run the browser tests locally:**
   ```bash
-  npm run build                                  # (or in landing/)
+  npm ci --prefix landing && npm run build       # builds the landing page into dist/welcome/ too
   cd .github/e2e && npm ci && npx playwright install chromium
   APP=workspace APP_DIR=$PWD/../.. npx playwright test --project=workspace
   APP=landing APP_DIR=$PWD/../../landing VITE_WORKSPACE_URL=https://app.example.com/ \
