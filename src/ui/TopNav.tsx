@@ -5,6 +5,7 @@ import { PROBLEMS } from '../problems/catalog';
 import { learnerStats } from '../problems/stats';
 import { useAccountStore } from '../store/accountStore';
 import { useProblemStore } from '../store/problemStore';
+import { tracksProgress } from '../store/signInToSubmit';
 import { AccountMenu } from './AccountMenu';
 import { Icon, Logo } from './icons';
 
@@ -56,8 +57,12 @@ export function TopNav() {
  * the server when signed in, otherwise this browser's.
  */
 export function useProgress() {
-  const progress = useProblemStore((s) => s.progress);
+  const all = useProblemStore((s) => s.progress);
   const loaded = useProblemStore((s) => s.loaded);
+  // No records before an account (where accounts exist): a guest sees no
+  // solves, XP or statuses, even from this browser. See signInToSubmit.ts.
+  const tracked = useAccountStore((s) => tracksProgress(s.status));
+  const progress = tracked ? all : NO_PROGRESS;
   useEffect(() => {
     void useAccountStore
       .getState()
@@ -66,8 +71,10 @@ export function useProgress() {
         if (!useProblemStore.getState().loaded) return useProblemStore.getState().loadAll();
       });
   }, []);
-  return { progress, loaded };
+  return { progress, loaded, tracked };
 }
+
+const NO_PROGRESS: Record<string, never> = {};
 
 /**
  * Level and XP. Signed in, the problem rows come from the server, so this is
@@ -75,9 +82,10 @@ export function useProgress() {
  * guest it is this browser's, motivation rather than a ranking.
  */
 export function XpBar() {
-  const { progress } = useProgress();
+  const { progress, tracked } = useProgress();
   const remote = useProblemStore((s) => s.remote);
   const { xp, level } = learnerStats(progress, PROBLEMS);
+  if (!tracked) return null;
   return (
     <div className="xp" title={`${xp} XP in total. Earned by solving problems: easy 10, medium 20, hard 40, less for hints used. ${remote ? 'Saved to your account.' : 'Saved in this browser.'}`}>
       <span className="xp-level">Lv. {level.level}</span>

@@ -67,3 +67,59 @@ describe('Submit needs an account (like LeetCode)', () => {
     expect(s().report?.scope).toBe('submit');
   });
 });
+
+describe('signing in to submit keeps the network built as a guest', () => {
+  const attempt = (slug: string, network: string | null, seed: number | null = null) => ({ id: 'a'.repeat(32), slug, specVersion: 1, seed, network, hints: {}, hintTexts: {}, answers: {}, progress: null });
+  let saved: { path: string; body: string }[] = [];
+  function signedInServer(network: string | null, seed: number | null = null) {
+    saved = [];
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), 'http://x').pathname.replace('/api/v1', '');
+      const slug = path.split('/')[2];
+      if (init?.method === 'PUT') saved.push({ path, body: String(init.body) });
+      if (init?.method === 'PUT') return Promise.resolve(new Response(null, { status: 204 }));
+      return Promise.resolve(json({ attempt: { ...attempt(slug, network, seed), specVersion: s().variant?.version ?? 1 } }));
+    });
+  }
+
+  async function buildAsGuest(slug: string) {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('no server')));
+    await s().open(slug);
+    const { useTopologyStore } = await import('./topologyStore');
+    useTopologyStore.getState().apply(({ topology, layout }) => ({ topology: { ...topology, devices: { ...topology.devices } }, layout: { ...layout, PC1: { x: 999, y: 999 } } }));
+    await s().flush();
+    s().close();
+    return useTopologyStore;
+  }
+
+  it('a fresh account attempt starts from the guest network, saved to the account', async () => {
+    const topo = await buildAsGuest('first-ping');
+    await s().useServer({});
+    signedInServer(null);
+    await s().open('first-ping');
+    expect(topo.getState().layout.PC1).toEqual({ x: 999, y: 999 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(saved).toHaveLength(1);
+    expect(saved[0].path).toBe(`/attempts/${'a'.repeat(32)}/network`);
+  });
+
+  it('a network already on the account wins over the guest one', async () => {
+    const topo = await buildAsGuest('first-ping');
+    const { serialize } = await import('../model/serialize');
+    const accountNet = serialize({ topology: topo.getState().topology, layout: { ...topo.getState().layout, PC1: { x: 5, y: 5 } } });
+    await s().useServer({});
+    signedInServer(accountNet);
+    await s().open('first-ping');
+    expect(topo.getState().layout.PC1).toEqual({ x: 5, y: 5 });
+    expect(saved).toHaveLength(0);
+  });
+
+  it('a randomized problem starts fresh: the account draws its own numbers', async () => {
+    const topo = await buildAsGuest('join-the-lan');
+    await s().useServer({});
+    signedInServer(null, 12345);
+    await s().open('join-the-lan');
+    expect(topo.getState().layout.PC1).not.toEqual({ x: 999, y: 999 });
+    expect(saved).toHaveLength(0);
+  });
+});

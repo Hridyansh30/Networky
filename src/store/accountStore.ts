@@ -14,7 +14,7 @@ import { useTopologyStore } from './topologyStore';
 
 export type AccountStatus = 'loading' | 'unavailable' | 'guest' | 'signed-in';
 
-interface Meta {
+export interface Meta {
   engineVersion: string;
   problemCount: number;
   ready: boolean;

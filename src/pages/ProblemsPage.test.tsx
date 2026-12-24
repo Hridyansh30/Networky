@@ -71,3 +71,33 @@ describe('Problems page', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Search problems'));
   });
 });
+
+describe('no records before an account', () => {
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  afterEach(async () => {
+    const { vi } = await import('vitest');
+    vi.unstubAllGlobals();
+    (await import('../store/accountStore')).resetAccountStore();
+  });
+
+  it('a guest where accounts exist sees a sign-in card, no progress, XP or statuses', async () => {
+    const { vi } = await import('vitest');
+    const { resetAccountStore } = await import('../store/accountStore');
+    resetAccountStore();
+    vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://x').pathname.replace('/api/v1', '');
+      if (path === '/meta') return Promise.resolve(json({ engineVersion: 'any', problemCount: 36, ready: true, signIn: { github: true, dev: false } }));
+      if (path === '/me') return Promise.resolve(json({ user: null }));
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    });
+    // A solve this browser remembers from before: not shown to a guest.
+    await repo.put({ ...emptyProgress(PROBLEMS[0].slug, PROBLEMS[0].version), solved: true, best: 1 });
+    await renderPage();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    expect(screen.getByText('Track your progress')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Sign in/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Your Progress')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByText('Solved')).toBeNull();
+  });
+});

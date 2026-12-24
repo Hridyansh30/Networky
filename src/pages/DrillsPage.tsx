@@ -3,6 +3,8 @@ import { href, navigate } from '../app/router';
 import { useApi } from '../api/useApi';
 import { DRILL_KINDS, drillKind, LEVELS, SET_SIZE, type CheckResult, type DrillQuestion, type Level } from '../drills';
 import { useAccountStore } from '../store/accountStore';
+import { accountsRequired, tracksProgress } from '../store/signInToSubmit';
+import { SignInCard } from '../ui/SignInCard';
 import { useDrillStore } from '../store/drillStore';
 import { Icon } from '../ui/icons';
 import { TopNav } from '../ui/TopNav';
@@ -16,7 +18,6 @@ interface Practice {
 function PracticeMeter() {
   const status = useAccountStore((s) => s.status);
   const p = useApi<Practice>(status === 'signed-in' ? '/me/practice' : null);
-  if (status === 'guest') return <p className="muted small">Drills are saved in this browser. Sign in to earn practice XP for the weekly board.</p>;
   if (p.state !== 'ok') return null;
   const { practiceToday, cap } = p.data;
   return (
@@ -34,7 +35,11 @@ function PracticeMeter() {
 
 /** #/drills: every drill kind, with this browser's record and a level to start at. */
 export function DrillsPage() {
-  const stats = useDrillStore((s) => s.stats);
+  const all = useDrillStore((s) => s.stats);
+  // No records before an account (where accounts exist): see signInToSubmit.ts.
+  const locked = useAccountStore((s) => accountsRequired(s.status, s.meta));
+  const tracked = useAccountStore((s) => tracksProgress(s.status));
+  const stats = tracked ? all : {};
   const [levels, setLevels] = useState<Record<string, Level>>({});
   useEffect(() => {
     void useDrillStore.getState().loadStats();
@@ -54,6 +59,7 @@ export function DrillsPage() {
           </div>
           <PracticeMeter />
         </div>
+        {locked && <SignInCard title="Sign in to play drills" text="Drills keep your accuracy, best run and level, and earn practice XP for the weekly board, so they are on your account." />}
         <section className="card-grid" aria-label="Drills">
           {DRILL_KINDS.map((k) => {
             const s = stats[k.id];
@@ -65,7 +71,7 @@ export function DrillsPage() {
                   <h3>{k.title}</h3>
                   <p className="muted small">{k.summary}</p>
                   {k.runsEngine && <p className="muted small">Graded in your browser by the simulator: practice only, no XP.</p>}
-                  <p className="small drill-record">
+                  {tracked && <p className="small drill-record">
                     {s && s.answered > 0 ? (
                       <>
                         {Math.round((100 * s.correct) / s.answered)}% right over {s.sets} {s.sets === 1 ? 'set' : 'sets'}, best run {s.bestStreak} <span className="muted">(this device)</span>
@@ -73,7 +79,7 @@ export function DrillsPage() {
                     ) : (
                       <span className="muted">Not tried yet.</span>
                     )}
-                  </p>
+                  </p>}
                   <div className="seg" role="radiogroup" aria-label={`${k.title}: starting level`}>
                     {LEVELS.map((l) => (
                       <button key={l} role="radio" aria-checked={level === l} className={level === l ? 'on' : ''} title={k.levels[l]} onClick={() => setLevels({ ...levels, [k.id]: l })}>
@@ -84,9 +90,11 @@ export function DrillsPage() {
                   <p className="muted small">{k.levels[level]}</p>
                 </div>
                 <div className="card-actions">
-                  <a className="btn btn-primary sm" href={href({ page: 'drill', kind: k.id, level })}>
-                    Start a set <Icon.ArrowRight size={14} />
-                  </a>
+                  {!locked && (
+                    <a className="btn btn-primary sm" href={href({ page: 'drill', kind: k.id, level })}>
+                      Start a set <Icon.ArrowRight size={14} />
+                    </a>
+                  )}
                 </div>
               </article>
             );
@@ -165,9 +173,12 @@ export function DrillSetPage({ kind: kindId, level, seed }: { kind: string; leve
   const st = useDrillStore((s) => s.set);
   const starting = useDrillStore((s) => s.starting);
   const status = useAccountStore((s) => s.status);
+  const locked = useAccountStore((s) => accountsRequired(s.status, s.meta));
   useEffect(() => {
     void (async () => {
       await useAccountStore.getState().load();
+      const a = useAccountStore.getState();
+      if (accountsRequired(a.status, a.meta)) return; // the page offers the sign-in instead
       await useDrillStore.getState().loadStats();
       await useDrillStore.getState().start(kindId, level, seed);
     })();
@@ -181,6 +192,16 @@ export function DrillSetPage({ kind: kindId, level, seed }: { kind: string; leve
         <main className="content">
           <p className="callout error">No such drill.</p>
           <a href={href({ page: 'drills' })}>All drills</a>
+        </main>
+      </div>
+    );
+
+  if (locked)
+    return (
+      <div className="page">
+        <TopNav />
+        <main className="content">
+          <SignInCard title="Sign in to play drills" text="Drills keep your accuracy, best run and level, and earn practice XP for the weekly board, so they are on your account. You come back to this drill after signing in." />
         </main>
       </div>
     );

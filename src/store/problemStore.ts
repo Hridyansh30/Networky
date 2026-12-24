@@ -166,6 +166,16 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     });
   };
 
+  /** The network this browser saved for a problem as a guest, if it is for the current version. */
+  const guestDraft = async (spec: ProblemSpec): Promise<NetworkyFile | null> => {
+    try {
+      const row = await get().repo.get(spec.slug);
+      return row?.attempt && row.specVersion === spec.version ? deserialize(row.attempt) : null;
+    } catch {
+      return null; // unreadable or damaged: start from the problem's network
+    }
+  };
+
   /** Signed in: the server's active attempt (any device), or a new one. */
   const openRemote = async (spec: ProblemSpec): Promise<boolean> => {
     set({ error: null });
@@ -179,6 +189,14 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       } catch {
         file = null;
       }
+    } else if (!spec.params) {
+      // A fresh account attempt: bring along the network built here as a
+      // guest (they pressed Submit, signed in, came back). Only for problems
+      // without random numbers: a randomized one gets a server-drawn variant,
+      // and a network built for other numbers would not fit it. It is only a
+      // draft; Submit grades it on the server like any other.
+      file = await guestDraft(spec);
+      if (file) void call(() => remote.saveDraft(a.id, serialize(file!)));
     }
     const outcomes = Object.fromEntries(Object.entries(a.answers).map(([k, x]) => [k, x.actual as Expectation]));
     set({ variant, attemptId: a.id, report: null, grading: null, outcomes });

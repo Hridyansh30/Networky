@@ -124,6 +124,10 @@ a leaderboard has to wait for a server that re-grades submissions.
 - Run is free for everyone and stays local. Submit (and locking in a predict
   answer) needs an account where sign-in is set up, like LeetCode
   (`src/store/signInToSubmit.ts`): a guest who presses it is asked to sign in.
+  The network they built comes along as the account's first draft (not for
+  randomized problems: the account gets its own server-drawn numbers).
+  Until then a guest has no records: no solves, XP, progress ring or
+  statuses are shown (`tracksProgress`), even ones this browser remembers.
   Signed-in learners: Submit, hints, answers and the solution go through the
   server judge ([judge.md](judge.md)). With no server, or no sign-in set up,
   everything is local to one browser, as in phase 5.

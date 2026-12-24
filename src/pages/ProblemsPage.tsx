@@ -9,6 +9,7 @@ import type { Difficulty, ProblemSpec } from '../problems/spec';
 import { ACCEPTANCE_MIN_TRIED, continueWith, learnerStats, statusOf, trackProgress, type Status } from '../problems/stats';
 import { DeviceIcon, Icon } from '../ui/icons';
 import { TopNav, useProgress } from '../ui/TopNav';
+import { SignInCard } from '../ui/SignInCard';
 import { useApi } from '../api/useApi';
 import type { ProblemStats } from '../api/types';
 import { EXAMPLES } from '../model/examples';
@@ -82,7 +83,7 @@ export function useNow(everyMs: number): Date {
 }
 
 export function ProblemsPage() {
-  const { progress } = useProgress();
+  const { progress, tracked } = useProgress();
   const server = useApi<ProblemStats>('/problems/stats');
   const shared = server.state === 'ok' ? server.data : null;
   const [query, setQuery] = useState('');
@@ -222,51 +223,55 @@ export function ProblemsPage() {
         </div>
 
         <aside className="problems-rail" aria-label="Your progress">
-          <section className="rail-card">
-            <h2>Your Progress</h2>
-            <div className="progress-body">
-              <ProgressRing value={stats.solved} max={stats.total} />
-              <ul className="progress-facts">
-                <li>
-                  <Icon.Check size={16} className="ok" /> <b>{stats.solved}</b> Solved
-                </li>
-                <li>
-                  <Icon.Code size={16} /> <b>{stats.total}</b> Total
-                </li>
-                <li>
-                  <Icon.Layers size={16} /> <b>{topics.length}</b> Topics
-                </li>
-                <li>
-                  <Icon.Bars size={16} /> <b>Lv. {stats.level.level}</b> {stats.xp} XP
-                </li>
-              </ul>
-            </div>
-            <div className="diff-bars">
-              {DIFFICULTIES.map((d) => {
-                const b = stats.byDifficulty[d];
-                return (
-                  <div key={d} className={`diff-bar diff-${d}`}>
-                    <span>{LABEL[d]}</span>
-                    <span className="bar">
-                      <span
-                        style={{
-                          width: b.total ? `${(100 * b.solved) / b.total}%` : 0,
-                        }}
-                      />
-                    </span>
-                    <span className="muted">
-                      {b.solved}/{b.total}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            {resume && (
-              <a className="btn btn-primary resume" href={href({ page: 'problem', slug: resume.slug })}>
-                Continue: {resume.title} <Icon.ArrowRight size={16} />
-              </a>
-            )}
-          </section>
+          {tracked ? (
+            <section className="rail-card">
+              <h2>Your Progress</h2>
+              <div className="progress-body">
+                <ProgressRing value={stats.solved} max={stats.total} />
+                <ul className="progress-facts">
+                  <li>
+                    <Icon.Check size={16} className="ok" /> <b>{stats.solved}</b> Solved
+                  </li>
+                  <li>
+                    <Icon.Code size={16} /> <b>{stats.total}</b> Total
+                  </li>
+                  <li>
+                    <Icon.Layers size={16} /> <b>{topics.length}</b> Topics
+                  </li>
+                  <li>
+                    <Icon.Bars size={16} /> <b>Lv. {stats.level.level}</b> {stats.xp} XP
+                  </li>
+                </ul>
+              </div>
+              <div className="diff-bars">
+                {DIFFICULTIES.map((d) => {
+                  const b = stats.byDifficulty[d];
+                  return (
+                    <div key={d} className={`diff-bar diff-${d}`}>
+                      <span>{LABEL[d]}</span>
+                      <span className="bar">
+                        <span
+                          style={{
+                            width: b.total ? `${(100 * b.solved) / b.total}%` : 0,
+                          }}
+                        />
+                      </span>
+                      <span className="muted">
+                        {b.solved}/{b.total}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {resume && (
+                <a className="btn btn-primary resume" href={href({ page: 'problem', slug: resume.slug })}>
+                  Continue: {resume.title} <Icon.ArrowRight size={16} />
+                </a>
+              )}
+            </section>
+          ) : (
+            <SignInCard title="Track your progress" text="Run is free for everyone. Sign in to submit, and to keep your solves, XP and leaderboard place on your account, on any device." />
+          )}
 
           <section className="rail-card">
             <div className="rail-head">
@@ -403,3 +408,4 @@ export function ProgressRing({ value, max }: { value: number; max: number }) {
     </svg>
   );
 }
+

@@ -60,3 +60,36 @@ describe('Drills page', () => {
     expect(screen.getAllByText('Not tried yet.')).toHaveLength(DRILL_KINDS.length);
   });
 });
+
+describe('drills need an account where accounts exist', () => {
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  async function guestServer() {
+    const { vi } = await import('vitest');
+    vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://x').pathname.replace('/api/v1', '');
+      if (path === '/meta') return Promise.resolve(json({ engineVersion: 'any', problemCount: 36, ready: true, signIn: { github: true, dev: false } }));
+      if (path === '/me') return Promise.resolve(json({ user: null }));
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    });
+  }
+  afterEach(async () => (await import('vitest')).vi.unstubAllGlobals());
+
+  it('the list offers sign-in instead of sets, and shows no records', async () => {
+    await guestServer();
+    render(<DrillsPage />);
+    await settle();
+    await settle();
+    expect(screen.getByText('Sign in to play drills')).toBeTruthy();
+    expect(screen.queryByText('Start a set')).toBeNull();
+    expect(screen.queryByText('Not tried yet.')).toBeNull();
+  });
+
+  it('a drill link asks to sign in and starts no set', async () => {
+    await guestServer();
+    render(<DrillSetPage kind="same-subnet" level={1} seed={12345} />);
+    await settle();
+    await settle();
+    expect(screen.getByText('Sign in to play drills')).toBeTruthy();
+    expect(useDrillStore.getState().set).toBeNull();
+  });
+});

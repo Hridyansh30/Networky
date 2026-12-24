@@ -11,12 +11,32 @@
 // accountStore is imported lazily: it imports problemStore itself, and a
 // module cycle at load time would leave one of them undefined.
 
+import type { AccountStatus, Meta } from './accountStore';
+
+/**
+ * Accounts are the record here: a server with sign-in set up. Then a guest
+ * gets no records at all (no solves, XP, progress or statuses shown) until
+ * they sign in, and Submit asks them to. Run and drafts stay.
+ */
+export function accountsRequired(status: AccountStatus, meta: Meta | null): boolean {
+  return status === 'guest' && !!(meta?.signIn.github || meta?.signIn.dev);
+}
+
+/**
+ * Whether progress, XP and statuses are shown: signed in (the account's), or
+ * no accounts here at all (this browser's, as in phase 5). Not while still
+ * checking, so a guest never sees numbers flash up.
+ */
+export function tracksProgress(status: AccountStatus): boolean {
+  return status === 'signed-in' || status === 'unavailable';
+}
+
 /** True when this learner must sign in before submitting. Waits for the account check. */
 export async function submitNeedsSignIn(): Promise<boolean> {
   const { useAccountStore } = await import('./accountStore');
   await useAccountStore.getState().load();
   const { status, meta } = useAccountStore.getState();
-  return status === 'guest' && !!(meta?.signIn.github || meta?.signIn.dev);
+  return accountsRequired(status, meta);
 }
 
 /** What the sign-in prompt says, and whether it can send the learner to GitHub. */

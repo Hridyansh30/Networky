@@ -78,8 +78,11 @@ design keeps that from breaking the leaderboard:
 - `will-it-reach` runs the simulator once per question. Replaying 10
   simulations in one request would not fit the free plan's 10 ms of CPU, so
   it is graded in the browser and earns no XP (the server answers 409).
-- Guests' drill records stay in this browser (`networky-drills` IndexedDB),
-  labelled "this device", validated on every read.
+- Where accounts exist, drills need sign-in (no records before an account,
+  `store/signInToSubmit.ts`): a guest sees the list and a sign-in card, and a
+  drill link asks to sign in instead of starting a set. With no server, drill
+  records stay in this browser (`networky-drills` IndexedDB), labelled "this
+  device", validated on every read.
 
 ### Adding a drill kind
 
