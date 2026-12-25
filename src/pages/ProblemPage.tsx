@@ -31,6 +31,7 @@ import { DeviceWindow } from '../ui/workspace/DeviceWindow';
 import { Inspector } from '../ui/workspace/Inspector';
 import { DevicePalette } from '../ui/workspace/LeftPanel';
 import { PduModal } from '../ui/workspace/PduModal';
+import { PhoneTabs, usePhoneView } from '../ui/workspace/PhoneTabs';
 import { SimDock } from '../ui/workspace/SimDock';
 import { DifficultyPill } from './ProblemsPage';
 import { useWorkspaceShortcuts } from './WorkspacePage';
@@ -99,6 +100,7 @@ export function ProblemPage({ slug }: { slug: string }) {
   }, []);
   useWorkspaceShortcuts(save);
   useSignInToSubmit();
+  const [phoneView, setPhoneView] = usePhoneView(useProblemStore((s) => s.report));
 
   if (!variant || variant.slug !== slug) {
     return (
@@ -109,8 +111,9 @@ export function ProblemPage({ slug }: { slug: string }) {
   }
   return (
     <ReactFlowProvider>
-      <div className="workspace problem-mode">
+      <div className={`workspace problem-mode phone-${phoneView}`}>
         <ProblemTopBar v={variant} />
+        <PhoneTabs view={phoneView} onChange={setPhoneView} />
         <ProblemPanel v={variant} />
         <Canvas />
         <Inspector />

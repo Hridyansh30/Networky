@@ -863,3 +863,31 @@ a.board-who:hover b { color: var(--accent); }
 .pill.small-pill { margin-left: 6px; }
 .pill.warn { color: #B45309; border-color: #F59E0B; }
 
+/* ---- problem page on a phone (src/ui/workspace/PhoneTabs.tsx) ----
+   Placed last so it wins over the wider problem-mode rules above. One view
+   at a time: the Problem tab shows the left panel, the Network tab the
+   canvas with the inspector and ping dock below it. */
+.phone-tabs { display: none; }
+@media (max-width: 760px) {
+  .workspace.problem-mode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: 'top' 'phonetabs' 'left' 'canvas' 'inspector' 'dock'; height: auto; min-height: 100dvh; overflow: visible; }
+  .phone-tabs { display: flex; grid-area: phonetabs; position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 var(--space-3); }
+  .phone-tabs button { flex: 1; }
+  .workspace.problem-mode.phone-problem .canvas,
+  .workspace.problem-mode.phone-problem .inspector,
+  .workspace.problem-mode.phone-problem .dock { display: none; }
+  .workspace.problem-mode.phone-network .left-panel { display: none; }
+  .workspace.problem-mode .left-panel { border-right: none; }
+  .workspace.problem-mode .canvas { height: 62dvh; }
+  .workspace.problem-mode .inspector { min-height: 0; border-left: none; border-top: 1px solid var(--border); }
+  /* A compact top bar: back, title, undo/redo/start over, Run and Submit.
+     Simulation mode needs room to watch packets, so it stays on wider screens. */
+  .workspace.problem-mode .topbar { gap: var(--space-2); row-gap: 6px; }
+  .workspace.problem-mode .topbar .problem-name { flex: 1 1 100%; }
+  .workspace.problem-mode .topbar .problem-name .diff,
+  .workspace.problem-mode .topbar .mode-switch,
+  .workspace.problem-mode .topbar > [aria-label="Toggle colour theme"],
+  .workspace.problem-mode .minimap { display: none; }
+  .workspace.problem-mode .topbar .topbar-group { padding-left: 0; border-left: none; }
+  .workspace.problem-mode .topbar .spacer { display: none; }
+  .workspace.problem-mode .topbar .btn.ghost { padding: 6px 6px; }
+}

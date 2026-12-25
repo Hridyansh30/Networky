@@ -99,3 +99,17 @@ test('a predict problem: answer, see why, replay, and keep the first-try XP', as
   await expect(page.getByText('3 of 3 correct')).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('on a phone, a problem switches between the statement and the network', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./problems/static-routes');
+  const canvas = page.locator('.react-flow');
+  await expect(page.getByRole('tab', { name: 'Network' })).toBeVisible();
+  await expect(canvas).toBeHidden();
+  await page.getByRole('tab', { name: 'Network' }).click();
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('.problem-panel')).toBeHidden();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('.problem-panel')).toBeVisible(); // the result shows on the Problem view
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

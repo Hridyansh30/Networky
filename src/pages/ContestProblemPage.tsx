@@ -25,11 +25,13 @@ import { clock, useServerNow } from './ContestsPage';
 import { CHECKS, TestRow } from './ProblemPage';
 import { DifficultyPill } from './ProblemsPage';
 import { useWorkspaceShortcuts } from './WorkspacePage';
+import { PhoneTabs, usePhoneView } from '../ui/workspace/PhoneTabs';
 
 export function ContestProblemPage({ slug, problem }: { slug: string; problem: string }) {
   const variant = useContestStore((s) => s.variant);
   const error = useContestStore((s) => s.error);
   const [failed, setFailed] = useState(false);
+  const [phoneView, setPhoneView] = usePhoneView(useContestStore((s) => s.report));
 
   useEffect(() => {
     let live = true;
@@ -70,8 +72,9 @@ export function ContestProblemPage({ slug, problem }: { slug: string; problem: s
   }
   return (
     <ReactFlowProvider>
-      <div className="workspace problem-mode">
+      <div className={`workspace problem-mode phone-${phoneView}`}>
         <ContestTopBar slug={slug} />
+        <PhoneTabs view={phoneView} onChange={setPhoneView} />
         <ContestPanel />
         <Canvas />
         <Inspector />
