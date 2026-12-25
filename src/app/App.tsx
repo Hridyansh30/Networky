@@ -4,11 +4,14 @@ import { DrillSetPage, DrillsPage } from '../pages/DrillsPage';
 import { contestBySlug } from '../contests';
 import { LeaderboardPage } from '../pages/LeaderboardPage';
 import { LearnPage } from '../pages/LearnPage';
+import { UnitPage } from '../pages/UnitPage';
+import { unitById } from '../quiz';
 import { ProblemsPage } from '../pages/ProblemsPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ProjectsPage } from '../pages/ProjectsPage';
 import { drillKind } from '../drills';
 import { problemBySlug } from '../problems/catalog';
+import { findListed, usePrivateProblems } from '../store/privateProblems';
 import { EngineBanner } from '../ui/AccountMenu';
 import { ConfirmHost } from '../ui/Confirm';
 import { ImportBanner } from '../ui/ImportBanner';
@@ -30,7 +33,7 @@ function title(route: Route): string {
     case 'problems':
       return 'Problems · Networky';
     case 'problem':
-      return `${problemBySlug(route.slug)?.title ?? 'Problem'} · Networky`;
+      return `${findListed(route.slug)?.title ?? 'Problem'} · Networky`;
     case 'projects':
       return 'Projects · Networky';
     case 'learn':
@@ -45,6 +48,8 @@ function title(route: Route): string {
       return `@${route.handle} · Networky`;
     case 'drills':
       return 'Drills · Networky';
+    case 'unit':
+      return `Unit ${route.unit}: ${unitById(route.unit)?.title ?? ''} · Networky`;
     case 'drill':
       return `${drillKind(route.kind)?.title ?? 'Drill'} · Networky`;
     case 'contests':
@@ -58,6 +63,7 @@ function title(route: Route): string {
 
 export function App() {
   const route = useRoute();
+  usePrivateProblems((s) => s.summaries); // a private problem's title arrives with the list
   useEffect(applyTheme, []);
   const t = title(route);
   useEffect(() => {
@@ -78,6 +84,7 @@ export function App() {
       {route.page === 'leaderboard' && <LeaderboardPage />}
       {route.page === 'profile' && <ProfilePage key={route.handle} handle={route.handle} />}
       {route.page === 'drills' && <DrillsPage />}
+      {route.page === 'unit' && <UnitPage key={route.unit} unit={route.unit} />}
       {route.page === 'drill' && <DrillSetPage key={`${route.kind}:${route.level}:${route.seed ?? ''}`} kind={route.kind} level={route.level} seed={route.seed} />}
       {route.page === 'contests' && <ContestsPage />}
       {route.page === 'contest' && <ContestPage key={route.slug} slug={route.slug} />}

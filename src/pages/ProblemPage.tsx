@@ -9,7 +9,7 @@ import { registry } from '../grading/checks';
 import { OUTCOME_WORDS, type Expectation } from '../grading/checks/common';
 import { HINT_COST } from '../grading/hints';
 import type { TestCase, TestResult } from '../grading/types';
-import { problemBySlug } from '../problems/catalog';
+import { ensureProblem } from '../store/privateProblems';
 import type { PredictQuestion } from '../problems/predict';
 import { visibilityOf } from '../problems/spec';
 import { problemXp, XP_BY_DIFFICULTY } from '../problems/xp';
@@ -46,7 +46,18 @@ export function describeTest(t: TestCase): string {
 }
 
 async function openProblem(slug: string): Promise<boolean> {
-  if (!problemBySlug(slug)) {
+  // Signed in or not decides where the attempt comes from, and whether
+  // private problems exist here at all: wait for that first.
+  await useAccountStore.getState().load();
+  let exists: boolean;
+  try {
+    exists = !!(await ensureProblem(slug));
+  } catch (e) {
+    useTopologyStore.getState().notify(`Could not open this problem: ${e instanceof Error ? e.message : e}`, 'error');
+    navigate({ page: 'problems' }, true);
+    return false;
+  }
+  if (!exists) {
     useTopologyStore.getState().notify('That problem does not exist. Pick one here.', 'info');
     navigate({ page: 'problems' }, true);
     return false;
@@ -64,8 +75,6 @@ async function openProblem(slug: string): Promise<boolean> {
       return false;
     }
   }
-  // Signed in or not decides where the attempt comes from: wait for that first.
-  await useAccountStore.getState().load();
   return useProblemStore.getState().open(slug);
 }
 
@@ -526,10 +535,12 @@ export function TestRow({ t, shown, result }: { t: TestCase; shown: boolean; res
 
 function HintsTab({ v }: { v: Variant }) {
   const progress = useProblemStore((s) => s.progress[v.slug]);
+  const remote = useProblemStore((s) => s.remote);
   const used = progress?.hints ?? {};
   return (
     <div className="hints-tab">
       <p className="muted small">Each hint costs {HINT_COST * 100}% of that requirement's points. Try first: the hints go from the idea to the exact command.</p>
+      {v.publicHalf && !remote && <p className="callout info">This problem's hints are kept on your account. Sign in to unlock them.</p>}
       {v.requirements.map((r) => {
         const n = used[r.id] ?? 0;
         return (
@@ -540,7 +551,7 @@ function HintsTab({ v }: { v: Variant }) {
                 <li key={i}>{h}</li>
               ))}
             </ol>
-            {n < r.hints.length && (
+            {n < r.hints.length && (!v.publicHalf || remote) && (
               <button className="btn sm" onClick={() => void useProblemStore.getState().unlockHint(r.id)}>
                 <Icon.Bulb size={14} /> Show hint {n + 1} of {r.hints.length}
               </button>
@@ -577,6 +588,18 @@ function SolutionTab({ v }: { v: Variant }) {
             Opening the solution before you solve the problem means it gives you <b>no XP</b>, even if you submit afterwards.
           </p>
         )}
+        <button className="btn btn-primary" onClick={() => void useProblemStore.getState().openSolution()}>
+          Show solution
+        </button>
+      </div>
+    );
+  }
+  if (v.publicHalf && v.solution === undefined) {
+    // A private problem's solution comes from the server (free once opened).
+    return (
+      <div className="solution-locked">
+        <Icon.Eye size={28} />
+        <p>You opened this solution before.</p>
         <button className="btn btn-primary" onClick={() => void useProblemStore.getState().openSolution()}>
           Show solution
         </button>

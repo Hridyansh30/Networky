@@ -10,7 +10,8 @@
 // locks": don't keep a counter, keep a cache you can always recompute.
 
 import type { Db, Statement } from './db/types';
-import { isPredict, xpBase } from './content';
+import { isPredict, isPrivateProblem, xpBase } from './content';
+import { hiddenTestId } from '../src/problems/publicHalf';
 import type { ProblemSpec } from '../src/problems/spec';
 import type { GradeReport, TestResult } from '../src/grading/types';
 import type { Topology } from '../src/model/types';
@@ -128,13 +129,31 @@ export const rebuildProblemStats = (db: Db, slug: string): Statement =>
 
 /**
  * What the client may see of a report. Shown tests come back whole. A hidden
- * test keeps its title only once it fails (as in phase 5), and never its
- * detail or drop point: those describe the hidden setup.
+ * test never shows its detail or drop point: those describe the hidden setup.
+ *
+ * Open problems (their tests are in the public repo anyway): a hidden test
+ * keeps its id, and its title once it fails, as in phase 5.
+ * Private problems: a hidden test is only "hidden test N", the same opaque
+ * id the public half gives it (publicHalf.ts), pass or fail. Which
+ * requirement it belongs to is still said, so a learner knows where to look.
  */
 export function redact(report: GradeReport): GradeReport {
-  const tests: TestResult[] = report.tests.map((t) =>
-    t.shown ? t : { id: t.id, requirement: t.requirement, pass: t.pass, shown: false, points: t.points, earned: t.earned, title: t.pass ? 'Hidden test' : t.title, detail: '' },
-  );
+  const secret = isPrivateProblem(report.slug);
+  let hidden = 0;
+  const tests: TestResult[] = report.tests.map((t) => {
+    if (t.shown) return t;
+    const n = hidden++;
+    return {
+      id: secret ? hiddenTestId(n) : t.id,
+      requirement: t.requirement,
+      pass: t.pass,
+      shown: false,
+      points: t.points,
+      earned: t.earned,
+      title: t.pass || secret ? 'Hidden test' : t.title,
+      detail: '',
+    };
+  });
   return { ...report, tests };
 }
 

@@ -651,6 +651,7 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .verdict.fail { border-color: var(--border-strong); background: var(--surface-2); }
 .callout { display: flex; gap: 8px; align-items: flex-start; padding: var(--space-3); border-radius: var(--radius); font-size: var(--fs-sm); }
 .callout.error { color: var(--error); background: color-mix(in srgb, var(--error) 10%, transparent); }
+.callout.info { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .tests-tab, .hints-tab { display: flex; flex-direction: column; gap: var(--space-3); }
 .questions-tab { display: flex; flex-direction: column; gap: var(--space-4); }
 .question-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
@@ -891,3 +892,16 @@ a.board-who:hover b { color: var(--accent); }
   .workspace.problem-mode .topbar .spacer { display: none; }
   .workspace.problem-mode .topbar .btn.ghost { padding: 6px 6px; }
 }
+
+/* Course units (pages/UnitPage.tsx) */
+.units { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+.unit-card h3 { margin: 4px 0; }
+.unit-covers { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.unit-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); }
+.unit-problems { margin: 0; padding-left: 1.2em; columns: 2; }
+.unit-next { display: flex; justify-content: flex-end; }
+.unit-test-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; background: var(--bg); }
+.unit-test-bar .btn { margin-left: auto; }
+.chip.warn { color: var(--warning-text); border-color: var(--warning); }
+.drill-choice[aria-pressed='true']:not(.right):not(.wrong) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+@media (max-width: 760px) { .unit-problems { columns: 1; } }

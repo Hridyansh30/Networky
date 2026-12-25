@@ -4,6 +4,12 @@ A problem is one object of type `ProblemSpec` (`src/problems/spec.ts`) in a
 module under `src/problems/catalog/`. This page is the checklist for adding
 one. How the tests are run is in [grading.md](grading.md).
 
+> **New problems are private.** Write them in the private content repo
+> (`.private-content/problems/`), not in `src/problems/catalog/`, so their
+> hidden tests never reach the public repo or the browser. Everything below
+> applies unchanged; only where the file lives and how it is registered
+> differ (`docs/private-content.md`).
+
 ## The parts
 
 | Field | What it is |

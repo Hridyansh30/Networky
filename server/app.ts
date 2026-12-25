@@ -16,6 +16,7 @@ import { siteRoutes } from './routes/site';
 import { tutorRoutes } from './routes/tutor';
 import { contestRoutes } from './routes/contests';
 import { projectRoutes } from './routes/projects';
+import { quizRoutes } from './routes/quiz';
 import { ENGINE_VERSION } from '../src/grading/grade';
 
 export function createApp(deps: Deps) {
@@ -42,6 +43,7 @@ export function createApp(deps: Deps) {
   app.route('/', tutorRoutes);
   app.route('/', contestRoutes);
   app.route('/', projectRoutes);
+  app.route('/', quizRoutes);
 
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such API route.' }, 404));
   app.onError((err, c) => {

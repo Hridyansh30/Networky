@@ -209,7 +209,7 @@ Sign in with GitHub and your progress lives in an account, on any device, and co
 - **Deterministic grading**: seeded ids and MACs, and a work budget instead of a clock, so the browser and the server always agree (`ENGINE_VERSION` 2).
 - **Submit needs an account** where sign-in is set up, like LeetCode: guests can open every problem, use hints and Run for free; Submit asks them to sign in, and a guest has no records (no solves, XP or progress shown) until then. Copies without a server (or without sign-in) work exactly as in phase 5.
 
-Free plans only. `npm run dev` runs the app and the API together with a local SQLite file and a "Dev sign in" box. Design, threat model and API: `docs/judge.md`. One-time production setup (D1, GitHub OAuth app, secrets): `docs/server-setup.md`.
+Free plans only. `npm run dev` runs the app and the API together with a local SQLite file and a "Dev sign in" box. Design, threat model and API: `docs/judge.md`. Problems written from now on are private, kept in a separate private repo and graded only on the server: `docs/private-content.md`. One-time production setup (D1, GitHub OAuth app, secrets): `docs/server-setup.md`.
 
 ## Phase 7: drills and profiles
 

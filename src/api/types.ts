@@ -42,6 +42,8 @@ export interface ServerAttempt {
   hintTexts: Record<string, string[]>;
   answers: Record<string, ServerAnswer>;
   progress: ServerProblemRow | null;
+  /** Private problems only: the public half of this attempt's variant (src/problems/publicHalf.ts). Unchecked JSON until parsed. */
+  problem?: unknown;
 }
 
 export interface SubmitResult {
@@ -110,6 +112,8 @@ export interface OwnProfile {
     unsolved: { slug: string; title: string; topic: string }[];
     xpByDay: { day: string; problem: number; practice: number }[];
     practice: { kind: string; sets: number; correct: number; xp: number; answered: number }[];
+    /** The first test of each unit: the record (retakes never replace it). Absent from servers before unit tests. */
+    unitTests?: { unit: number; correct: number; total: number; xp: number; day: string }[];
   };
 }
 

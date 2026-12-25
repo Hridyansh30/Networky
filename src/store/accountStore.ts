@@ -8,7 +8,9 @@ import { create } from 'zustand';
 import { api, ApiError, onEngineMismatch, onSignedOut, signInUrl } from '../api/client';
 import type { Me } from '../api/types';
 import { ENGINE_VERSION } from '../grading/grade';
+import { resetPrivateProblems, usePrivateProblems } from './privateProblems';
 import { useProblemStore } from './problemStore';
+import { accountsRequired } from './signInToSubmit';
 import { useProjectStore } from './projectStore';
 import { syncSignedInHint } from './signedInHint';
 import { useTopologyStore } from './topologyStore';
@@ -64,9 +66,14 @@ export const useAccountStore = create<AccountState>()((set, get) => ({
         if (!meta.ready) throw new ApiError(503, 'not_ready', 'The server has no database yet.');
         set({ meta });
         await get().refresh();
+        // Private problems need accounts (they are submitted on the server).
+        // Not awaited: the list arrives on its own; ensureProblem() waits for it.
+        const { status } = get();
+        void usePrivateProblems.getState().setAvailable(status === 'signed-in' || accountsRequired(status, meta));
       } catch (e) {
         // No server here (or it is down): stay a guest in this browser.
         set({ status: 'unavailable', meta: null });
+        void usePrivateProblems.getState().setAvailable(false);
         if (e instanceof ApiError && e.status >= 500) console.warn('Networky server error, progress stays in this browser:', e.message);
         await useProblemStore.getState().useServer(null);
       }
@@ -132,5 +139,6 @@ onSignedOut(() => {
 /** Test helper. */
 export function resetAccountStore() {
   loading = null;
+  resetPrivateProblems();
   useAccountStore.setState({ status: 'loading', me: null, meta: null, staleEngine: null });
 }

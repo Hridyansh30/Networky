@@ -2,3 +2,5 @@ node_modules
 dist
 *.tsbuildinfo
 .data/
+# The private content repo is cloned here (docs/private-content.md). Never commit it into this public repo.
+.private-content/

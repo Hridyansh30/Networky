@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:private": "vitest run --config vitest.private.config.ts",
     "test:watch": "vitest",
     "check:dist": "node scripts/check-worker.mjs && node scripts/check-bundle.mjs"
   },

@@ -99,7 +99,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'scripts/**/*.test.ts', 'content-template/**/*.test.ts'],
     // The default 5 s is a guard against hangs, not a speed target. UI tests
     // that render the 30-row Problems page take about 0.3 s alone but several
     // seconds on a busy laptop running every file in parallel.

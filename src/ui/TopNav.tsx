@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { href, useRoute, type Route } from '../app/router';
 import { useTheme } from '../app/theme';
-import { PROBLEMS } from '../problems/catalog';
+import { useAllProblems } from '../store/privateProblems';
 import { learnerStats } from '../problems/stats';
 import { useAccountStore } from '../store/accountStore';
 import { useProblemStore } from '../store/problemStore';
@@ -84,7 +84,7 @@ const NO_PROGRESS: Record<string, never> = {};
 export function XpBar() {
   const { progress, tracked } = useProgress();
   const remote = useProblemStore((s) => s.remote);
-  const { xp, level } = learnerStats(progress, PROBLEMS);
+  const { xp, level } = learnerStats(progress, useAllProblems());
   if (!tracked) return null;
   return (
     <div className="xp" title={`${xp} XP in total. Earned by solving problems: easy 10, medium 20, hard 40, less for hints used. ${remote ? 'Saved to your account.' : 'Saved in this browser.'}`}>

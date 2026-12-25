@@ -133,24 +133,26 @@ signed-in learner's browser submit, unlock hints or open solutions.
 
 ## Private content
 
-New problems can keep their hidden tests, reference and hints out of the
-public repo:
+New problems keep their hidden tests, reference and hints out of the public
+repo and out of the browser:
 
-1. The private repo (decided name: `networky-content`) has a `server.ts` that
-   exports `PRIVATE_PROBLEMS` (full specs) and
+1. The private repo `networky-content` is cloned at `.private-content/`
+   (gitignored). Its `server.ts` exports `PRIVATE_PROBLEMS` (full specs) and
    `CONTENT_PACK = 'networky-private-content:<version>'`.
-2. CI checks it out next to this repo and builds the worker with
-   `NETWORKY_PRIVATE_CONTENT=<that folder>`. `vite.worker.config.ts` then
-   swaps `server/privateContent.ts` (empty here) for that file. Only the
-   server build does this.
-3. `/api/v1/meta` reports `contentPack`, so you can see which pack is
-   deployed, and `check-bundle.mjs` fails if the marker reaches the web
-   bundle.
+2. The deploy job checks it out and builds the worker with
+   `NETWORKY_PRIVATE_CONTENT=.private-content`;
+   `server/build/privateContentPlugin.ts` then swaps `server/privateContent.ts`
+   (empty here) for that file. Only the server build does this.
+3. The web app gets each private problem's *public half*
+   (`src/problems/publicHalf.ts`: statement, start network, shown tests,
+   stubs for hidden ones) from `GET /problems/private`,
+   `GET /problems/:slug/public` and the attempt itself. Hidden tests of a
+   private problem are reported as `hidden-N`, without their title.
+4. `/api/v1/meta` reports `contentPack`, and `check-bundle.mjs` fails if the
+   marker reaches the web bundle.
 
-What is **not** done yet: the web app also needs the *public half* of a
-private problem (statement, start network, visible tests) in its catalog to
-show it. That format is decided with the first private problem
-(docs/deferred.md).
+Setup steps, the leak checks and why each kind of cheating fails:
+`docs/private-content.md`.
 
 ## API
 
@@ -159,6 +161,8 @@ All under `/api/v1`, JSON, cookie session. Errors are
 
 | Method and path | Who | What |
 | --- | --- | --- |
+| `GET /problems/private` | anyone | the private problems: summaries only. Cached 60 s. |
+| `GET /problems/:slug/public` | anyone | a private problem's public half (preview seed for randomized ones). Cached 60 s. |
 | `GET /meta` | anyone | engine version, problem count, content pack, `ready` (database bound), which sign-ins exist |
 | `GET /me` | anyone | `{ user: null }`, or the user, stats, rank, import state and one row per problem |
 | `GET /problems/stats` | anyone | tried, solvers and acceptance per problem; total solves. Cached 60 s. |

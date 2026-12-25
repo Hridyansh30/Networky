@@ -34,6 +34,7 @@ export type Route =
   | { page: 'profile'; handle: string }
   | { page: 'drills' }
   | { page: 'drill'; kind: string; level: 1 | 2 | 3; seed?: number }
+  | { page: 'unit'; unit: number }
   | { page: 'contests' }
   | { page: 'contest'; slug: string }
   | { page: 'contest-problem'; slug: string; problem: string };
@@ -59,6 +60,8 @@ export function parseRoute(where: string): Route {
       return parts[1] && SLUG.test(parts[1]) ? { page: 'problem', slug: parts[1] } : { page: 'problems' };
     case 'leaderboard':
       return { page: 'leaderboard' };
+    case 'units':
+      return parts[1] && /^[1-6]$/.test(parts[1]) ? { page: 'unit', unit: Number(parts[1]) } : { page: 'learn' };
     case 'contests':
       if (!parts[1] || !SLUG.test(parts[1])) return { page: 'contests' };
       return parts[2] && SLUG.test(parts[2]) ? { page: 'contest-problem', slug: parts[1], problem: parts[2] } : { page: 'contest', slug: parts[1] };
@@ -91,6 +94,7 @@ export function href(r: Route): string {
   if (r.page === 'problem') return `/problems/${r.slug}`;
   if (r.page === 'lab') return r.labId ? `/lab/${r.labId}` : '/learn';
   if (r.page === 'profile') return `/u/${r.handle}`;
+  if (r.page === 'unit') return `/units/${r.unit}`;
   if (r.page === 'contest') return `/contests/${r.slug}`;
   if (r.page === 'contest-problem') return `/contests/${r.slug}/${r.problem}`;
   if (r.page === 'drill') return `/drills/${r.kind}?level=${r.level}${r.seed !== undefined ? `&seed=${r.seed}` : ''}`;

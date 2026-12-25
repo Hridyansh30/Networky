@@ -8,7 +8,8 @@ import { rebuild } from '../judge';
 import { harness } from './harness';
 
 const ROOT = join(import.meta.dirname, '..');
-const NODE_ONLY = new Set(['devHandler.ts', 'db/sqlite.ts']);
+// build/ runs in Vite at build time, never in the Worker.
+const NODE_ONLY = new Set(['devHandler.ts', 'db/sqlite.ts', 'build/privateContentPlugin.ts']);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

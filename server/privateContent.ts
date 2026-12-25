@@ -8,8 +8,12 @@
 // shows up in the web bundle. docs/judge.md explains the whole wiring.
 
 import type { ProblemSpec } from '../src/problems/spec';
+import type { McqItem } from '../src/quiz/types';
 
 export const PRIVATE_PROBLEMS: readonly ProblemSpec[] = [];
 
 /** Which content pack the server was built with; /api/v1/meta reports it. A private pack exports 'networky-private-content:<version>'. */
 export const CONTENT_PACK: string = 'open';
+
+/** MCQ banks for unit practice and unit tests (src/quiz). Empty here: a bank in the public repo would be a public answer key. */
+export const QUIZ_BANKS: readonly McqItem[] = [];

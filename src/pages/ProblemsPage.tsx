@@ -4,8 +4,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { href, navigate } from '../app/router';
-import { dailyProblem, PROBLEMS, problemNumber, TOPICS, TRACKS } from '../problems/catalog';
-import type { Difficulty, ProblemSpec } from '../problems/spec';
+import { dailyProblem, TOPICS, TRACKS } from '../problems/catalog';
+import { useAllProblems, type ListedProblem } from '../store/privateProblems';
+import type { Difficulty } from '../problems/spec';
 import { ACCEPTANCE_MIN_TRIED, continueWith, learnerStats, statusOf, trackProgress, type Status } from '../problems/stats';
 import { DeviceIcon, Icon } from '../ui/icons';
 import { TopNav, useProgress } from '../ui/TopNav';
@@ -105,23 +106,26 @@ export function ProblemsPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const topics = TOPICS.filter((t) => PROBLEMS.some((p) => p.topic === t));
+  // Open problems in track order, then private ones (served by the server only).
+  const all = useAllProblems();
+  const number = useMemo(() => new Map(all.map((p, i) => [p.slug, i + 1])), [all]);
+  const topics = TOPICS.filter((t) => all.some((p) => p.topic === t));
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = PROBLEMS.filter((p) => (!topic || p.topic === topic) && (difficulty === 'all' || p.difficulty === difficulty) && (!q || p.title.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q)));
+    const list = all.filter((p) => (!topic || p.topic === topic) && (difficulty === 'all' || p.difficulty === difficulty) && (!q || p.title.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q)));
     if (sort === 'difficulty') return [...list].sort((a, b) => RANK[a.difficulty] - RANK[b.difficulty]);
     if (sort === 'title') return [...list].sort((a, b) => a.title.localeCompare(b.title));
     return list;
-  }, [query, topic, difficulty, sort]);
+  }, [all, query, topic, difficulty, sort]);
 
-  const stats = learnerStats(progress, PROBLEMS);
-  const resume = continueWith(progress, PROBLEMS);
+  const stats = learnerStats(progress, all);
+  const resume = continueWith(progress, all);
   const daily = dailyProblem(now);
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const random = () => {
     const pool = rows.filter((p) => statusOf(progress, p.slug) !== 'solved');
-    const from = pool.length ? pool : rows.length ? rows : PROBLEMS;
+    const from = pool.length ? pool : rows.length ? rows : all;
     const pick = from[Math.floor(Math.random() * from.length)];
     navigate({ page: 'problem', slug: pick.slug });
   };
@@ -210,14 +214,14 @@ export function ProblemsPage() {
               </thead>
               <tbody>
                 {rows.map((p) => (
-                  <ProblemRow key={p.slug} p={p} status={statusOf(progress, p.slug)} acceptance={server.state === 'off' ? undefined : (shared?.problems[p.slug] ?? null)} />
+                  <ProblemRow key={p.slug} p={p} n={number.get(p.slug) ?? 0} status={statusOf(progress, p.slug)} acceptance={server.state === 'off' ? undefined : (shared?.problems[p.slug] ?? null)} />
                 ))}
               </tbody>
             </table>
             {!rows.length && <p className="muted pad">No problems match those filters.</p>}
           </div>
           <p className="muted small table-foot">
-            {PROBLEMS.length} problems so far. More are on the way.
+            {all.length} problems so far. More are on the way.
             {shared && shared.solves > 0 && <> Learners have solved them {shared.solves.toLocaleString()} times.</>}
           </p>
         </div>
@@ -357,16 +361,16 @@ function AcceptanceCell({ a }: { a: Acceptance }) {
   );
 }
 
-function ProblemRow({ p, status, acceptance }: { p: ProblemSpec; status: Status; acceptance: Acceptance }) {
+function ProblemRow({ p, n, status, acceptance }: { p: ListedProblem; n: number; status: Status; acceptance: Acceptance }) {
   const to = href({ page: 'problem', slug: p.slug });
   return (
     <tr>
-      <td className="num">{problemNumber(p.slug)}</td>
+      <td className="num">{n}</td>
       <td>
         <a className="problem-title" href={to}>
           {p.title}
         </a>
-        {p.params && (
+        {(p.params || p.randomized) && (
           <span className="pill variant-pill" title="Every attempt is a different network">
             Randomized
           </span>

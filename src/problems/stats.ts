@@ -25,7 +25,10 @@ export interface LearnerStats {
   level: Level;
 }
 
-export function learnerStats(progress: Progress, problems: readonly ProblemSpec[]): LearnerStats {
+/** Any problem list: open specs, or private problems known only by their summary. */
+type Listed = Pick<ProblemSpec, 'slug' | 'difficulty'>;
+
+export function learnerStats(progress: Progress, problems: readonly Listed[]): LearnerStats {
   const byDifficulty: LearnerStats['byDifficulty'] = { easy: { solved: 0, total: 0 }, medium: { solved: 0, total: 0 }, hard: { solved: 0, total: 0 } };
   let solved = 0;
   for (const spec of problems) {
@@ -46,7 +49,7 @@ export function trackProgress(progress: Progress, track: Track): { solved: numbe
 }
 
 /** The unsolved problem touched most recently: "Continue learning". */
-export function continueWith(progress: Progress, problems: readonly ProblemSpec[]): ProblemSpec | undefined {
+export function continueWith<T extends Listed>(progress: Progress, problems: readonly T[]): T | undefined {
   return problems
     .filter((s) => progress[s.slug] && !progress[s.slug].solved)
     .sort((a, b) => progress[b.slug].updatedAt - progress[a.slug].updatedAt)[0];

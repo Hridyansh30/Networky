@@ -6,5 +6,5 @@
     "types": ["node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["server", "vite.worker.config.ts"]
+  "include": ["server", "vite.worker.config.ts", "vitest.private.config.ts"]
 }

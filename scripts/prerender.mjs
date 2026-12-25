@@ -107,7 +107,7 @@ async function main() {
   const robots = ['User-agent: *', 'Disallow: /api/', 'Disallow: /workspace/', 'Disallow: /drills/', ...(site ? [`Sitemap: ${site}/sitemap.xml`] : []), ''].join('\n');
   writeFileSync(resolve(dist, 'robots.txt'), robots);
   if (site) {
-    const urls = ['/welcome/', '/problems', ...problems.map((p) => `/problems/${p.slug}`), '/learn', '/leaderboard', '/contests'];
+    const urls = ['/welcome/', '/problems', ...problems.map((p) => `/problems/${p.slug}`), '/learn', ...[1, 2, 3, 4, 5, 6].map((n) => `/units/${n}`), '/leaderboard', '/contests'];
     writeFileSync(resolve(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(site + u)}</loc></url>`).join('\n')}\n</urlset>\n`);
   }
   console.log(`prerender: ${problems.length} problem pages, problems.html, robots.txt${site ? ', sitemap.xml' : ' (no SITE_URL: no sitemap or canonical links)'}`);

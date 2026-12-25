@@ -10,6 +10,7 @@ import type { CheckRegistry } from '../grading/checks';
 import type { TestCase, Visibility } from '../grading/types';
 import type { Layout, Topology } from '../model/types';
 import type { PredictQuestion } from './predict';
+import type { PublicProblem } from './publicHalf';
 import type { Rng } from './random';
 
 /** The values one variant of a randomized problem uses, by placeholder key. */
@@ -61,6 +62,12 @@ export interface ProblemSpec {
   reference(p: Params): Topology;
   /** Plausible wrong solutions; each must fail at least one test. */
   wrong: ((p: Params) => Topology)[];
+  /**
+   * Web app only, private problems only: the public half this spec was built
+   * from (publicHalf.ts). Its hidden tests are stubs, its hints and solution
+   * come from the server. Never set on a spec the server grades with.
+   */
+  publicHalf?: PublicProblem;
 }
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, 'lower-case letters, digits and dashes');

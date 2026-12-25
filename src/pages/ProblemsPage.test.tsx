@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PROBLEMS } from '../problems/catalog';
 import { emptyProgress, MemoryProgress } from '../storage/progressRepository';
 import { resetProblemStore, useProblemStore } from '../store/problemStore';
+import { resetPrivateProblems, usePrivateProblems } from '../store/privateProblems';
 import { ProblemsPage } from './ProblemsPage';
 
 let repo: MemoryProgress;
@@ -11,6 +12,7 @@ let repo: MemoryProgress;
 beforeEach(() => {
   repo = new MemoryProgress();
   resetProblemStore(repo);
+  resetPrivateProblems();
   history.replaceState(null, '', '/problems');
 });
 afterEach(cleanup);
@@ -99,5 +101,29 @@ describe('no records before an account', () => {
     expect(screen.queryByText('Your Progress')).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText('Solved')).toBeNull();
+  });
+
+  it('lists private problems after the open ones, numbered on, with the real total', async () => {
+    const { vi } = await import('vitest');
+    const { resetAccountStore } = await import('../store/accountStore');
+    resetAccountStore();
+    const summary = { slug: 'cn-unit4-nat', version: 1, title: 'Share one public address', topic: 'NAT & ACL', difficulty: 'hard', type: 'configure', randomized: true };
+    vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://x').pathname.replace('/api/v1', '');
+      if (path === '/meta') return Promise.resolve(json({ engineVersion: 'any', problemCount: 37, ready: true, signIn: { github: true, dev: false } }));
+      if (path === '/me') return Promise.resolve(json({ user: null }));
+      // A malformed row is dropped, never shown half-broken.
+      if (path === '/problems/private') return Promise.resolve(json({ problems: [summary, { slug: 'Bad Slug!' }] }));
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    });
+    await renderPage();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    expect(usePrivateProblems.getState().summaries).toHaveLength(1);
+    expect(rows()).toHaveLength(PROBLEMS.length + 1);
+    const last = rows().at(-1)!;
+    expect(last.textContent).toContain(`${PROBLEMS.length + 1}Share one public address`);
+    expect(within(last).getByText('Randomized')).toBeTruthy();
+    expect(within(last).getByRole('link', { name: 'Share one public address' }).getAttribute('href')).toBe('/problems/cn-unit4-nat');
+    expect(screen.getByText(`${PROBLEMS.length + 1} problems so far. More are on the way.`)).toBeTruthy();
   });
 });

@@ -29,6 +29,11 @@
 //     on whatever the learner changed on the canvas.
 //   - A problem whose version changed keeps solved/best (earned before) but
 //     starts a fresh attempt: the old network was made for other tests.
+//   - Private problems (only their public half is here, publicHalf.ts):
+//     Run grades the shown tests in this browser; Submit, hints, answers and
+//     the solution always need the server, so a guest is asked to sign in.
+//     What the server sends back (hint texts, explanations, the solution) is
+//     written into the open variant (withServerParts).
 
 import { create } from 'zustand';
 import { solved as isSolved } from '../grading/grade';
@@ -36,7 +41,6 @@ import { gradeAsync } from '../grading/gradeClient';
 import { nextHint, scoreWithHints } from '../grading/hints';
 import type { GradeReport } from '../grading/types';
 import { deserialize, serialize, type NetworkyFile } from '../model/serialize';
-import { problemBySlug } from '../problems/catalog';
 import type { Expectation } from '../grading/checks/common';
 import { instantiate } from '../problems/params';
 import { actualOutcome } from '../problems/predict';
@@ -44,7 +48,8 @@ import { newSeed } from '../problems/random';
 import type { Params, ProblemSpec } from '../problems/spec';
 import { createProgressRepository, emptyProgress, type ProblemProgress, type ProgressRepository } from '../storage/progressRepository';
 import { newSubmissionId } from '../api/client';
-import type { ServerProblemRow } from '../api/types';
+import type { ServerAnswer, ServerAttempt, ServerProblemRow } from '../api/types';
+import { ensureProblem, findProblem, usePrivateProblems } from './privateProblems';
 import { submitNeedsSignIn } from './signInToSubmit';
 import { fromAttempt, fromServer, remote, REMOTE_AUTOSAVE_MS, saveDraftOnExit } from './remoteProgress';
 import { useProjectStore } from './projectStore';
@@ -55,6 +60,36 @@ export const SOLUTION_AFTER_FAILS = 3;
 const AUTOSAVE_MS = 500;
 
 export type Variant = ProblemSpec & { seed?: number; values: Params };
+
+/** The concrete problem to show. A private one is concrete already: the server filled it in for its seed. */
+export function variantOf(spec: ProblemSpec, seed?: number): Variant {
+  if (spec.publicHalf) return { ...spec, seed: spec.publicHalf.seed ?? undefined, values: {} };
+  return instantiate(spec, seed) as Variant;
+}
+
+/** What the server told us about a private problem, written into its variant. Open problems have it all already. */
+export function withServerParts(v: Variant, parts: { hintTexts?: Record<string, string[]>; answers?: Record<string, Pick<ServerAnswer, 'explanation'>>; solution?: string; reference?: string }): Variant {
+  if (!v.publicHalf) return v;
+  const out: Variant = { ...v };
+  if (parts.hintTexts)
+    out.requirements = v.requirements.map((r) => {
+      const texts = parts.hintTexts![r.id];
+      return texts ? { ...r, hints: r.hints.map((h, i) => texts[i] ?? h) as [string, string, string] } : r;
+    });
+  if (parts.answers && v.questions) out.questions = v.questions.map((q) => (parts.answers![q.id] ? { ...q, explanation: parts.answers![q.id].explanation } : q));
+  if (parts.solution !== undefined) out.solution = parts.solution;
+  if (parts.reference !== undefined) {
+    const file = deserialize(parts.reference);
+    out.reference = () => structuredClone(file.topology);
+    out.layout = { ...file.layout };
+  }
+  return out;
+}
+
+/** The spec for a server attempt: a private one brings its own public half. */
+function attemptSpec(slug: string, a: ServerAttempt): ProblemSpec | undefined {
+  return a.problem !== undefined ? usePrivateProblems.getState().register(a.problem) : findProblem(slug);
+}
 
 interface ProblemState {
   repo: ProgressRepository;
@@ -146,7 +181,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     if (!v || get().grading) return null;
     set({ grading: scope, error: null });
     try {
-      const report = await gradeAsync({ slug: v.slug, seed: v.seed, scope, topology: useTopologyStore.getState().topology });
+      const report = await gradeAsync({ slug: v.slug, seed: v.seed, scope, topology: useTopologyStore.getState().topology, problem: v.publicHalf });
       if (get().variant !== v) return null; // the learner left meanwhile
       set({ report, grading: null });
       return report;
@@ -181,7 +216,9 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     set({ error: null });
     const a = await call(() => remote.attempt(spec.slug));
     if (!a) return false;
-    const variant = instantiate(spec, a.seed ?? undefined) as Variant;
+    const own = await call(async () => attemptSpec(spec.slug, a));
+    if (!own) return false;
+    const variant = withServerParts(variantOf(own, a.seed ?? undefined), { hintTexts: a.hintTexts, answers: a.answers });
     let file: NetworkyFile | null = null;
     if (a.network) {
       try {
@@ -189,7 +226,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       } catch {
         file = null;
       }
-    } else if (!spec.params) {
+    } else if (!spec.params && !spec.publicHalf?.randomized) {
       // A fresh account attempt: bring along the network built here as a
       // guest (they pressed Submit, signed in, came back). Only for problems
       // without random numbers: a randomized one gets a server-drawn variant,
@@ -201,8 +238,11 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     const outcomes = Object.fromEntries(Object.entries(a.answers).map(([k, x]) => [k, x.actual as Expectation]));
     set({ variant, attemptId: a.id, report: null, grading: null, outcomes });
     showNetwork(file ?? startFile(variant), spec.title, spec.slug);
-    await write({ ...fromAttempt(a), attempt: attemptNow() });
+    const row = fromAttempt(a);
+    await write({ ...row, attempt: attemptNow() });
     watchEdits();
+    // A private problem's solution text is not in this tab: fetch it again (free once opened).
+    if (variant.publicHalf && row.solutionOpened) void get().openSolution();
     return true;
   };
 
@@ -275,9 +315,11 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       const was = get().remote ? get().progress : {};
       const progress: Record<string, ProblemProgress> = {};
       for (const [slug, row] of Object.entries(rows)) {
-        const spec = problemBySlug(slug);
+        // Private problems may not be listed yet: their rows are kept anyway
+        // (lists and XP only count problems they know, so a stray row adds nothing).
+        const version = findProblem(slug)?.version ?? usePrivateProblems.getState().summaries.find((p) => p.slug === slug)?.version ?? 1;
         // Keep what only an open attempt knows (network, hints, answers) on a refresh.
-        if (spec) progress[slug] = { ...was[slug], ...fromServer(slug, spec.version, row, { hints: was[slug]?.hints ?? {}, attempt: was[slug]?.attempt, seed: was[slug]?.seed, answers: was[slug]?.answers, last: was[slug]?.last }) };
+        progress[slug] = { ...was[slug], ...fromServer(slug, version, row, { hints: was[slug]?.hints ?? {}, attempt: was[slug]?.attempt, seed: was[slug]?.seed, answers: was[slug]?.answers, last: was[slug]?.last }) };
       }
       for (const slug of Object.keys(was)) progress[slug] ??= was[slug];
       if (get().remote) set({ progress, loaded: true });
@@ -285,7 +327,13 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     },
 
     async open(slug) {
-      const spec = problemBySlug(slug);
+      let spec: ProblemSpec | undefined;
+      try {
+        spec = await ensureProblem(slug);
+      } catch (e) {
+        set({ error: e instanceof Error ? e.message : String(e) });
+        return false;
+      }
       if (!spec) return false;
       if (!get().loaded) await get().loadAll();
       await get().flush();
@@ -301,7 +349,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
         saved = { ...emptyProgress(slug, spec.version), best: saved.best, solved: saved.solved, solutionFirst: saved.solutionFirst, solutionOpened: saved.solutionOpened, firstTry: saved.firstTry };
       }
       const seed = spec.params ? (saved?.seed ?? newSeed()) : undefined;
-      const variant = instantiate(spec, seed) as Variant;
+      const variant = variantOf(spec, seed);
       let file: NetworkyFile | null = null;
       if (saved?.attempt) {
         try {
@@ -349,6 +397,8 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     async submit() {
       if (await submitNeedsSignIn()) return set({ signInNeeded: true });
       if (get().remote) return submitRemote();
+      // Hidden tests of a private problem exist on the server only.
+      if (get().variant?.publicHalf) return set({ signInNeeded: true });
       const report = await grade('submit');
       const p = current(get());
       if (!report || !p) return;
@@ -372,10 +422,15 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       if (n === null) return;
       const id = get().attemptId;
       if (get().remote) {
+        const v = get().variant;
         const r = id && (await call(() => remote.hint(id, requirement)));
-        if (r) await write({ ...current(get())!, hints: { ...current(get())!.hints, [requirement]: r.level } });
+        if (!r) return;
+        if (v && get().variant === v) set({ variant: withServerParts(v, { hintTexts: { [requirement]: r.texts } }) });
+        await write({ ...current(get())!, hints: { ...current(get())!.hints, [requirement]: r.level } });
         return;
       }
+      // A private problem's hints are on the server.
+      if (get().variant?.publicHalf) return set({ signInNeeded: true });
       await write({ ...p, hints: { ...p.hints, [requirement]: n } });
     },
 
@@ -389,6 +444,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
         const id = get().attemptId;
         const r = id && (await call(() => remote.answer(id, question, choice)));
         if (!r) return;
+        if (get().variant === v) set({ variant: withServerParts(v, { answers: r.answers }) });
         const outcomes = { ...get().outcomes, ...Object.fromEntries(Object.entries(r.answers).map(([k, a]) => [k, a.actual as Expectation])) };
         set({ outcomes });
         const answers = Object.fromEntries(Object.entries(r.answers).map(([k, a]) => [k, a.choice]));
@@ -398,6 +454,8 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
         merge(r.progress, { answers, ...(done ? { last: { score: right, max: all.length } } : {}) });
         return;
       }
+      // A private problem's explanations are on the server.
+      if (v.publicHalf) return set({ signInNeeded: true });
       const actual = actualOutcome(v.start(v.values), q);
       const answers = { ...(p.answers ?? {}), [question]: choice };
       const outcomes = { ...get().outcomes, [question]: actual };
@@ -418,14 +476,20 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
     },
 
     async openSolution() {
+      const v = get().variant;
       const p = current(get());
-      if (!p || !solutionUnlocked(p) || p.solutionOpened) return;
+      // A private problem opened earlier still needs its text from the server.
+      const missing = !!v?.publicHalf && v.solution === undefined;
+      if (!v || !p || !solutionUnlocked(p) || (p.solutionOpened && !missing)) return;
       if (get().remote) {
         const id = get().attemptId;
         const r = id && (await call(() => remote.solution(id)));
-        if (r) merge(r.progress);
+        if (!r) return;
+        if (get().variant === v) set({ variant: withServerParts(v, { solution: r.solution, reference: r.reference }) });
+        merge(r.progress);
         return;
       }
+      if (v.publicHalf) return set({ signInNeeded: true });
       await write({ ...p, solutionOpened: true, solutionFirst: p.solutionFirst || !p.solved });
     },
 
@@ -433,6 +497,7 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       const v = get().variant;
       const p = current(get());
       if (!v || !p?.solutionOpened) return;
+      if (v.publicHalf && v.solution === undefined) return; // the reference has not arrived
       // One undo step, so Undo brings the learner's own network back.
       const topology = v.reference(v.values);
       useTopologyStore.getState().apply(() => ({ topology, layout: { ...(v.layout ?? {}) } }));
@@ -443,18 +508,20 @@ export const useProblemStore = create<ProblemState>()((set, get) => {
       const v = get().variant;
       const p = current(get());
       if (!v || !p) return;
-      const spec = problemBySlug(v.slug)!;
+      const spec = findProblem(v.slug) ?? v;
       if (get().remote) {
         const a = await call(() => remote.restart(v.slug));
         if (!a) return;
-        const variant = instantiate(spec, a.seed ?? undefined) as Variant;
+        const own = await call(async () => attemptSpec(v.slug, a));
+        if (!own) return;
+        const variant = variantOf(own, a.seed ?? undefined);
         set({ variant, attemptId: a.id, report: null, error: null, outcomes: {} });
         useTopologyStore.getState().replaceAll(startFile(variant));
         await write({ ...fromAttempt(a), attempt: attemptNow() });
         return;
       }
       const seed = spec.params ? newSeed() : undefined;
-      const variant = instantiate(spec, seed) as Variant;
+      const variant = variantOf(spec, seed);
       set({ variant, report: null, error: null, outcomes: {} });
       useTopologyStore.getState().replaceAll(startFile(variant));
       await write({ ...p, seed, attempt: attemptNow(), answers: undefined });

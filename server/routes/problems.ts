@@ -13,7 +13,7 @@ import { nextHint, scoreWithHints } from '../../src/grading/hints';
 import { deserialize, serialize } from '../../src/model/serialize';
 import type { Topology } from '../../src/model/types';
 import { requireUser } from '../auth';
-import { judgeProblem, variantOf, type Variant } from '../content';
+import { isPrivateProblem, judgeProblem, privateSummaries, publicHalfOf, variantOf, type Variant } from '../content';
 import type { AppEnv, SessionUser } from '../env';
 import { ApiError, newId, readJson, toHex } from '../http';
 import { networkHash, problemRow, rebuild, redact } from '../judge';
@@ -91,6 +91,9 @@ async function attemptView(c: Context<AppEnv>, user: SessionUser, attempt: Attem
     hintTexts: hintTexts(variant, hints),
     answers: variant.questions ? await answersOf(c, attempt.id, variant) : {},
     progress: await problemRow(c.env.DB, user.id, attempt.slug),
+    // Private problems: the browser has no spec of its own, so the attempt
+    // brings the public half of ITS variant (the seed the server drew).
+    ...(isPrivateProblem(attempt.slug) ? { problem: publicHalfOf(judgeProblem(attempt.slug)!, attempt.seed) } : {}),
   };
 }
 
@@ -100,6 +103,29 @@ const drawSeed = (c: Context<AppEnv>) => new DataView(c.var.deps.randomBytes(4).
 const submissionId = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'must be a UUID');
 
 export const problemRoutes = new Hono<AppEnv>()
+  // ------------------------------------------------- private problems
+  /**
+   * Which private problems exist, for the Problems page. The same answer for
+   * everyone (it never reads the session), so it may be cached.
+   */
+  .get('/problems/private', (c) => {
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({ problems: privateSummaries() });
+  })
+
+  /**
+   * The public half of a private problem: what the page shows before an
+   * attempt exists (a guest, or before the attempt loads). Randomized ones
+   * show the fixed preview variant; an attempt brings its own. Open problems
+   * are a 404 here: the app has them already.
+   */
+  .get('/problems/:slug/public', (c) => {
+    const slug = c.req.param('slug');
+    if (!isPrivateProblem(slug)) throw new ApiError(404, 'not_found', 'No such private problem.');
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({ problem: publicHalfOf(judgeProblem(slug)!, null) });
+  })
+
   // ------------------------------------------------------------ attempts
   .get('/problems/:slug/attempt', async (c) => {
     const user = requireUser(c);

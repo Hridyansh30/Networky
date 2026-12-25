@@ -9,6 +9,7 @@ import { useProgress } from '../ui/TopNav';
 import { PROTOCOLS } from '../ui/protocols';
 import { TopNav } from '../ui/TopNav';
 import { LabCard } from './ProjectsPage';
+import { UnitsSection } from './UnitPage';
 
 const LEVELS = ['All', 'Beginner', 'Intermediate', 'Advanced'] as const;
 
@@ -62,6 +63,13 @@ export function LearnPage() {
             );
           })}
         </section>
+        <div className="page-head sub">
+          <div>
+            <h2 id="course">Course units</h2>
+            <p className="muted">The six units of a computer networks course. Each has practice questions explained as you go, a timed unit test, and the drills and problems that practise it.</p>
+          </div>
+        </div>
+        <UnitsSection />
         <div className="page-head sub">
           <div>
             <h2 id="labs">Labs</h2>

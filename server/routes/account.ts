@@ -29,6 +29,7 @@ const USER_TABLES = [
   ['contest_attempts', 'SELECT id, contest, slug, spec_version, seed, network, created_at, updated_at FROM contest_attempts WHERE user_id = ? ORDER BY created_at'],
   ['contest_submissions', 'SELECT id, contest, attempt_id, slug, raw_score, max_score, passed, report, created_at FROM contest_submissions WHERE user_id = ? ORDER BY created_at'],
   ['drill_sets', 'SELECT id, kind, start_level, seed, created_at, finished_at, correct, earned, xp, answers FROM drill_sets WHERE user_id = ? ORDER BY created_at'],
+  ['quiz_sets', 'SELECT id, unit, mode, plan, answers, total, created_at, deadline, finished_at, correct, counted, xp FROM quiz_sets WHERE user_id = ? ORDER BY created_at'],
   ['projects', 'SELECT id, name, network, device_count, starred, created_at, updated_at FROM projects WHERE user_id = ? ORDER BY created_at'],
 ] as const;
 
@@ -79,6 +80,7 @@ export const accountRoutes = new Hono<AppEnv>()
       db.prepare('DELETE FROM xp_events WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM drill_sets WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM projects WHERE user_id = ?').bind(id),
+      db.prepare('DELETE FROM quiz_sets WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM tutor_usage WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM contest_submissions WHERE user_id = ?').bind(id),
       db.prepare('DELETE FROM contest_attempts WHERE user_id = ?').bind(id),

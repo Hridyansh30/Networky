@@ -106,7 +106,7 @@ function XpWeeks({ days }: { days: OwnProfile['private']['xpByDay'] }) {
         </div>
       ))}
       <p className="muted small">
-        <span className="key key-problem" /> problems <span className="key key-practice" /> practice (drills)
+        <span className="key key-problem" /> problems <span className="key key-practice" /> practice (drills, unit tests)
       </p>
     </div>
   );
@@ -172,6 +172,20 @@ function OwnerHalf({ own, onVisibility }: { own: OwnProfile; onVisibility(v: Own
             ) : (
               <p className="muted small">
                 No drill sets on your account yet. <a href={href({ page: 'drills' })}>Try one.</a>
+              </p>
+            )}
+            <h3>Unit tests</h3>
+            {p.unitTests?.length ? (
+              <ul className="plain">
+                {p.unitTests.map((t) => (
+                  <li key={t.unit}>
+                    <a href={href({ page: 'unit', unit: t.unit })}>Unit {t.unit}</a>: {t.correct}/{t.total} ({Math.round((100 * t.correct) / Math.max(1, t.total))}%), {t.xp} XP <span className="muted small">first test, {t.day}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">
+                No unit test taken yet. <a href={href({ page: 'learn' })}>See the course units.</a>
               </p>
             )}
           </div>

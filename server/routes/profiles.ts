@@ -17,7 +17,9 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { DRILL_KINDS } from '../../src/drills';
-import { PROBLEMS, TOPICS } from '../../src/problems/catalog';
+import { TOPICS } from '../../src/problems/catalog';
+import { allJudgeProblems } from '../content';
+import type { ProblemSpec } from '../../src/problems/spec';
 import { levelOf } from '../../src/problems/xp';
 import { requireUser } from '../auth';
 import type { Db } from '../db/types';
@@ -51,7 +53,7 @@ export async function publicProfile(db: Db, u: UserRow, now: number) {
           .first<{ n: number }>()
       : null;
   const { results: solvedRows } = await db.prepare('SELECT slug, solved_at FROM user_problem WHERE user_id = ? AND solved = 1 ORDER BY solved_at DESC').bind(u.id).all<{ slug: string; solved_at: number }>();
-  const known = new Map(PROBLEMS.map((p) => [p.slug, p]));
+  const known = new Map(allJudgeProblems().map((p) => [p.slug, p]));
   const solved = solvedRows.filter((r) => known.has(r.slug)).map((r) => ({ slug: r.slug, title: known.get(r.slug)!.title, difficulty: known.get(r.slug)!.difficulty, topic: known.get(r.slug)!.topic, day: dayOf(r.solved_at) }));
   const since = now - (now % DAY) - 364 * DAY;
   // Activity: graded submits plus finished drill sets, by UTC day. Days only, never times.
@@ -65,7 +67,7 @@ export async function publicProfile(db: Db, u: UserRow, now: number) {
     )
     .bind(u.id, since)
     .all<{ day: number; n: number }>();
-  const count = (pred: (p: (typeof PROBLEMS)[number]) => boolean) => PROBLEMS.filter(pred).length;
+  const count = (pred: (p: ProblemSpec) => boolean) => allJudgeProblems().filter(pred).length;
   return {
     handle: u.handle,
     displayName: u.display_name,
@@ -75,7 +77,7 @@ export async function publicProfile(db: Db, u: UserRow, now: number) {
     level: levelOf(stats.xp),
     rank: ahead ? ahead.n + 1 : null,
     solvedCount: solved.length,
-    problemCount: PROBLEMS.length,
+    problemCount: allJudgeProblems().length,
     byDifficulty: (['easy', 'medium', 'hard'] as const).map((d) => ({ difficulty: d, solved: solved.filter((s) => s.difficulty === d).length, total: count((p) => p.difficulty === d) })),
     byTopic: TOPICS.map((t) => ({ topic: t, solved: solved.filter((s) => s.topic === t).length, total: count((p) => p.topic === t) })).filter((t) => t.total > 0),
     solved,
@@ -101,7 +103,12 @@ async function privateProfile(db: Db, userId: string) {
     .prepare('SELECT kind, COUNT(*) AS sets, COALESCE(SUM(correct), 0) AS correct, COALESCE(SUM(xp), 0) AS xp FROM drill_sets WHERE user_id = ? AND finished_at IS NOT NULL GROUP BY kind')
     .bind(userId)
     .all<{ kind: string; sets: number; correct: number; xp: number }>();
-  const known = new Map(PROBLEMS.map((p) => [p.slug, p]));
+  // Unit tests: the first one per unit is the record (server/routes/quiz.ts).
+  const { results: unitTests } = await db
+    .prepare('SELECT unit, correct, total, xp, finished_at FROM quiz_sets WHERE user_id = ? AND counted = 1 AND finished_at IS NOT NULL ORDER BY unit')
+    .bind(userId)
+    .all<{ unit: number; correct: number; total: number; xp: number | null; finished_at: number }>();
+  const known = new Map(allJudgeProblems().map((p) => [p.slug, p]));
   const s = sums ?? { submits: 0, failed: 0, solutions: 0 };
   return {
     submits: s.submits,
@@ -114,6 +121,7 @@ async function privateProfile(db: Db, userId: string) {
     unsolved: open.filter((r) => known.has(r.slug)).map((r) => ({ slug: r.slug, title: known.get(r.slug)!.title, topic: known.get(r.slug)!.topic })),
     xpByDay: xp.map((r) => ({ day: dayOf(r.d * DAY), problem: r.problem, practice: r.practice })),
     practice: practice.filter((p) => DRILL_KINDS.some((k) => k.id === p.kind)).map((p) => ({ ...p, answered: p.sets * 10 })),
+    unitTests: unitTests.map((t) => ({ unit: t.unit, correct: t.correct, total: t.total, xp: t.xp ?? 0, day: dayOf(t.finished_at) })),
   };
 }
 

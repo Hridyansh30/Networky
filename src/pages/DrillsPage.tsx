@@ -105,11 +105,13 @@ export function DrillsPage() {
   );
 }
 
-function FieldsForm({ q, onSubmit, result, answer }: { q: Extract<DrillQuestion, { type: 'fields' }>; onSubmit(a: Record<string, string>): void; result: CheckResult | null; answer: Record<string, string> | null }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+/** Answer boxes for a 'fields' question. Also used by unit practice and tests (UnitPage), where a test saves instead of checking. */
+export function FieldsForm({ q, onSubmit, result, answer, submitLabel = 'Check' }: { q: Pick<Extract<DrillQuestion, { type: 'fields' }>, 'fields'>; onSubmit(a: Record<string, string>): void; result: CheckResult | null; answer: Record<string, string> | null; submitLabel?: string }) {
+  // A saved answer (a unit test) starts in the boxes and can still be edited until there is a verdict.
+  const [values, setValues] = useState<Record<string, string>>(() => answer ?? {});
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), [q]);
-  const shown = answer ?? values;
+  const shown = result ? (answer ?? values) : values;
   return (
     <form
       className="drill-fields"
@@ -144,21 +146,22 @@ function FieldsForm({ q, onSubmit, result, answer }: { q: Extract<DrillQuestion,
       })}
       {!result && (
         <button className="btn btn-primary" type="submit">
-          Check
+          {submitLabel}
         </button>
       )}
     </form>
   );
 }
 
-function ChoiceForm({ q, onSubmit, result, answer }: { q: Extract<DrillQuestion, { type: 'choice' }>; onSubmit(a: Record<string, string>): void; result: CheckResult | null; answer: Record<string, string> | null }) {
+/** Options for a 'choice' question. The right option is marked from the verdict, so a question shown without its answer works too. */
+export function ChoiceForm({ q, onSubmit, result, answer }: { q: Pick<Extract<DrillQuestion, { type: 'choice' }>, 'choices'>; onSubmit(a: Record<string, string>): void; result: CheckResult | null; answer: Record<string, string> | null }) {
   return (
     <div className="drill-choices" role="group" aria-label="Options">
       {q.choices.map((c) => {
         const picked = answer?.choice === c;
-        const right = result && c === q.expected.choice;
+        const right = result && c === result.fields.choice?.expected;
         return (
-          <button key={c} className={`btn drill-choice ${right ? 'right' : picked ? 'wrong' : ''}`} disabled={!!result} aria-pressed={picked} onClick={() => onSubmit({ choice: c })}>
+          <button key={c} className={`btn drill-choice ${right ? 'right' : picked && result ? 'wrong' : ''}`} disabled={!!result} aria-pressed={picked} onClick={() => onSubmit({ choice: c })}>
             {c}
           </button>
         );
