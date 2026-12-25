@@ -10,7 +10,7 @@ test.use({ viewport: { width: 1600, height: 1000 } });
 
 test('solve a problem, then find it solved after a reload', async ({ page }) => {
   const problems = watchForProblems(page);
-  await page.goto('./#/problems');
+  await page.goto('./problems');
   await expect(page.getByRole('heading', { name: /Computer Networking Problems/ })).toBeVisible();
   await page.getByRole('link', { name: 'Your first ping', exact: true }).click();
 
@@ -30,7 +30,7 @@ test('solve a problem, then find it solved after a reload', async ({ page }) => 
   await expect(page.getByText('Saved automatically')).toBeVisible();
   await page.locator('.react-flow__node').filter({ hasText: 'PC1' }).click();
   await expect(page.getByLabel('FastEthernet0 IPv4 address')).toHaveValue('192.168.1.11/24');
-  await page.goto('./#/problems');
+  await page.goto('./problems');
   const row = page.getByRole('row').filter({ hasText: 'Your first ping' });
   await expect(row.getByText('Solved')).toBeVisible();
   await expect(page.locator('.topnav .xp-count')).toHaveText('10 / 50 XP');
@@ -40,7 +40,7 @@ test('solve a problem, then find it solved after a reload', async ({ page }) => 
 
 test('a hidden test stays hidden on Run and a failing visible test offers Show me', async ({ page }) => {
   const problems = watchForProblems(page);
-  await page.goto('./#/problems/static-routes');
+  await page.goto('./problems/static-routes');
   await page.getByRole('button', { name: 'Run' }).click();
   await expect(page.getByText(/Run: 0 of 2 visible tests pass/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Hidden test', { exact: true })).toHaveCount(2);
@@ -51,7 +51,7 @@ test('a hidden test stays hidden on Run and a failing visible test offers Show m
 
 test('Start over keeps the cables on the canvas', async ({ page }) => {
   const problems = watchForProblems(page);
-  await page.goto('./#/problems/static-routes');
+  await page.goto('./problems/static-routes');
   await expect(page.locator('.react-flow__edge')).toHaveCount(3);
   await page.getByRole('button', { name: 'Start over' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Start over' }).click();
@@ -62,7 +62,7 @@ test('Start over keeps the cables on the canvas', async ({ page }) => {
 
 test('a predict problem: answer, see why, replay, and keep the first-try XP', async ({ page }) => {
   const problems = watchForProblems(page);
-  await page.goto('./#/problems/predict-ping-vs-port');
+  await page.goto('./problems/predict-ping-vs-port');
   await expect(page.getByText('Saved automatically')).toBeVisible();
   // Nothing to run or submit, and no ping panel until every answer is in.
   await expect(page.getByRole('button', { name: 'Submit' })).toHaveCount(0);

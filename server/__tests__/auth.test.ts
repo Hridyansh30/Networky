@@ -147,11 +147,11 @@ describe('GitHub sign-in', () => {
     const victim = h.browser();
     await victim.req('/api/v1/auth/github/start');
     const r = await victim.req('/api/v1/auth/github/callback?code=attackers-code&state=attackers-state');
-    expect(r.headers.get('Location')).toBe('/#/signin-failed');
+    expect(r.headers.get('Location')).toBe('/signin-failed');
     expect((await victim.json('/api/v1/me')).body.user).toBeNull();
     // And a callback with no sign-in started at all.
     const fresh = h.browser();
-    expect((await fresh.req('/api/v1/auth/github/callback?code=c&state=s')).headers.get('Location')).toBe('/#/signin-failed');
+    expect((await fresh.req('/api/v1/auth/github/callback?code=c&state=s')).headers.get('Location')).toBe('/signin-failed');
   });
 
   it('never redirects to another site after sign-in', async () => {
@@ -171,7 +171,7 @@ describe('GitHub sign-in', () => {
     const b = h.browser();
     const s = new URL((await b.req('/api/v1/auth/github/start')).headers.get('Location')!).searchParams.get('state');
     const r = await b.req(`/api/v1/auth/github/callback?code=c&state=${s}`);
-    expect(r.headers.get('Location')).toBe('/#/signin-failed');
+    expect(r.headers.get('Location')).toBe('/signin-failed');
     expect((await b.json('/api/v1/me')).body.user).toBeNull();
   });
 

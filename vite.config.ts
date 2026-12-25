@@ -77,15 +77,19 @@ function frontDoor(): Plugin {
   return {
     name: 'networky-front-door',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('<title>', '<script src="./gate.js"></script>\n    <title>'),
+    transformIndexHtml: (html) => html.replace('<title>', '<script src="/gate.js"></script>\n    <title>'),
   };
 }
 
 export default defineConfig({
   plugins: [react(), csp(), frontDoor(), devApi()],
-  base: './', // relative asset paths: the build works from any folder or host
+  // Absolute asset paths: the app answers nested paths like /problems/<slug>,
+  // where './assets' would point into /problems/assets. So it must be served
+  // from the root of its site (it is: one Cloudflare Pages project).
+  base: '/',
+
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'scripts/**/*.test.ts'],
     // The default 5 s is a guard against hangs, not a speed target. UI tests
     // that render the 30-row Problems page take about 0.3 s alone but several
     // seconds on a busy laptop running every file in parallel.

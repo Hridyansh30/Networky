@@ -163,7 +163,7 @@ All under `/api/v1`, JSON, cookie session. Errors are
 | `GET /me` | anyone | `{ user: null }`, or the user, stats, rank, import state and one row per problem |
 | `GET /problems/stats` | anyone | tried, solvers and acceptance per problem; total solves. Cached 60 s. |
 | `GET /leaderboard?period=all\|week&page=N` | anyone | 50 rows a page. Cached 60 s. |
-| `GET /auth/github/start?return=/#/...` | anyone | redirect to GitHub |
+| `GET /auth/github/start?return=/...` | anyone | redirect to GitHub |
 | `GET /auth/github/callback` | GitHub | creates the session, redirects back |
 | `POST /auth/logout` | user | ends the session |
 | `GET /problems/:slug/attempt` | user | the active attempt (network, seed, hints, answers) |

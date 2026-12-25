@@ -97,7 +97,7 @@ export function ProjectsPage() {
         <section className="block">
           <div className="block-head">
             <h2>Sample labs</h2>
-            <a className="btn ghost sm" href="#/learn">
+            <a className="btn ghost sm" href="/learn">
               All labs with exercises <Icon.ArrowRight size={15} />
             </a>
           </div>

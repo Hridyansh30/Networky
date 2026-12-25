@@ -6,7 +6,7 @@ Two features, both on the free plans only. Plan:
 | | Where | Needs |
 | --- | --- | --- |
 | AI tutor | Tutor tab on a problem page | D1 + the Workers AI binding `AI` |
-| Contests | `#/contests` in the top nav | D1 |
+| Contests | `/contests` in the top nav | D1 |
 
 Both are hidden where they cannot work: without a server there is no
 Contests link, and without the `AI` binding `/api/v1/meta` says

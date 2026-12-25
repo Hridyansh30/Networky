@@ -51,8 +51,9 @@ export const useAccountStore = create<AccountState>()((set, get) => ({
 
   load() {
     // The sign-in callback sends a failed sign-in back here (server/auth.ts).
-    if (typeof location !== 'undefined' && location.hash === '#/signin-failed') {
-      history.replaceState(null, '', '#/');
+    // (An older server sends '/#/signin-failed'; main.tsx turns that into the path.)
+    if (typeof location !== 'undefined' && location.pathname === '/signin-failed') {
+      history.replaceState(null, '', '/problems');
       useTopologyStore.getState().notify('Sign-in did not complete. Please try again.', 'error');
     }
     loading ??= (async () => {
@@ -84,8 +85,8 @@ export const useAccountStore = create<AccountState>()((set, get) => ({
     // Come back to the page you were on. From the bare address, come back to
     // the problems: '/' alone would meet the front door (public/gate.js)
     // before the app had a chance to note the new sign-in.
-    const hash = location.hash;
-    location.assign(signInUrl(!hash || hash === '#' || hash === '#/' ? '/#/problems' : `/${hash}`));
+    const here = location.pathname + location.search;
+    location.assign(signInUrl(here === '/' ? '/problems' : here));
   },
 
   async devSignIn(handle) {

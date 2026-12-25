@@ -1,4 +1,4 @@
-// Profiles: one page, #/u/<handle>, served by two endpoints.
+// Profiles: one page, /u/<handle>, served by two endpoints.
 //
 //   GET /users/:handle  the public half. The same answer for every visitor,
 //                       so it may be cached (60 s). It NEVER reads the session:

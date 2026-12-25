@@ -11,7 +11,7 @@ import { href, parseRoute } from './router';
 
 beforeEach(() => {
   useProjectStore.getState().newProject();
-  location.hash = '';
+  history.replaceState(null, '', '/');
 });
 afterEach(cleanup);
 
@@ -38,21 +38,21 @@ describe('lab ids', () => {
   });
 });
 
-describe('#/lab/<id>', () => {
-  it('opens a fresh, unsaved copy of the lab and replaces the hash with #/playground', async () => {
+describe('/lab/<id>', () => {
+  it('opens a fresh, unsaved copy of the lab and replaces the address with /playground', async () => {
     const lab = exampleById('ospf-cheapest-path')!;
     expect(await openLabLink(lab.id)).toBe('opened');
     expect(useProjectStore.getState().lab).toBe(lab.name);
     expect(useProjectStore.getState().id).toBeUndefined();
     expect(useProjectStore.getState().isDirty()).toBe(false);
-    expect(location.hash).toBe('#/playground');
+    expect(location.pathname).toBe('/playground');
   });
 
   it('an unknown id goes to Learn with a message and changes nothing', async () => {
     const before = useTopologyStore.getState().topology;
     expect(await openLabLink('no-such-lab')).toBe('unknown');
     expect(await openLabLink(undefined)).toBe('unknown');
-    expect(location.hash).toBe('#/learn');
+    expect(location.pathname).toBe('/learn');
     expect(useTopologyStore.getState().topology).toBe(before);
     expect(useTopologyStore.getState().toast?.text).toMatch(/not valid/);
   });
@@ -68,7 +68,7 @@ describe('#/lab/<id>', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })));
     expect(await pending).toBe('kept');
     expect(useTopologyStore.getState().topology).toBe(edited);
-    expect(location.hash).toBe('#/playground');
+    expect(location.pathname).toBe('/playground');
   });
 
   it('confirming replaces the unsaved work with the lab', async () => {

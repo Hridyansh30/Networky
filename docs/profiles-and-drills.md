@@ -2,10 +2,10 @@
 
 Phase 7 adds two things on top of the phase 6 judge:
 
-- **Drills** (`#/drills`): sets of 10 short questions, generated fresh from a
+- **Drills** (`/drills`): sets of 10 short questions, generated fresh from a
   seed, graded instantly. Problems teach a skill once; drills make it
   automatic. Signed in, right answers earn **practice XP** for the weekly board.
-- **Profiles** (`#/u/<handle>`): one page with a public half anyone can see
+- **Profiles** (`/u/<handle>`): one page with a public half anyone can see
   and a private half only its owner sees.
 
 The plan this was built from (with the trade-offs argued out) is the phase 7
@@ -29,7 +29,7 @@ plan doc: https://claude.ai/artifact/PTcUteTVvTcEjkpseCmb1j
   `questionSeed(seed, i)` at the level the rule gives after questions
   0..i-1. `replaySet()` replays a whole set from the answers alone; the
   browser and the server both use it, so they cannot disagree about levels.
-- `#/drills/<kind>?level=2&seed=81723` reproduces a set exactly. Replayed
+- `/drills/<kind>?level=2&seed=81723` reproduces a set exactly. Replayed
   sets are practice only.
 
 | Kind | Topic | Answer | Checked against (tests) |

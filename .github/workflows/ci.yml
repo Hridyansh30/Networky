@@ -102,6 +102,10 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+        env:
+          # Optional (workspace): the live https address, for sitemap.xml and
+          # canonical links on the prerendered problem pages. Empty = left out.
+          SITE_URL: ${{ vars.SITE_URL }}
       # Workspace only: the built API loads like Cloudflare will load it, and
       # the web bundle holds no server-only code or private content.
       - name: Check the built output

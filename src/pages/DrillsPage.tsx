@@ -33,7 +33,7 @@ function PracticeMeter() {
   );
 }
 
-/** #/drills: every drill kind, with this browser's record and a level to start at. */
+/** /drills: every drill kind, with this browser's record and a level to start at. */
 export function DrillsPage() {
   const all = useDrillStore((s) => s.stats);
   // No records before an account (where accounts exist): see signInToSubmit.ts.
@@ -167,7 +167,7 @@ function ChoiceForm({ q, onSubmit, result, answer }: { q: Extract<DrillQuestion,
   );
 }
 
-/** #/drills/<kind>?level=N[&seed=S]: one set, question by question. */
+/** /drills/<kind>?level=N[&seed=S]: one set, question by question. */
 export function DrillSetPage({ kind: kindId, level, seed }: { kind: string; level: Level; seed?: number }) {
   const kind = drillKind(kindId);
   const st = useDrillStore((s) => s.set);

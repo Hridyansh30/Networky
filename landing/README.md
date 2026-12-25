@@ -17,7 +17,7 @@ in (the session cookie is host-only and httpOnly), and free `*.pages.dev`
 addresses cannot share cookies, so a separate landing site could never know.
 The app leaves a harmless "signed in" hint in localStorage
 (`src/store/signedInHint.ts`) that `gate.js` reads before the app loads. Any
-link with a route (`#/problems`, `#/lab/<id>`, ...) skips the front door.
+other address (`/problems`, `/lab/<id>`, ...) skips the front door.
 
 Inside the site, `VITE_WORKSPACE_URL` is `../` (one folder up). An absolute
 URL still works for a standalone build.
@@ -74,7 +74,7 @@ Set but invalid: the build fails, same rules as the workspace URL.
   never scrolls to it downloads nothing. Re-record after a UI change with
   `scripts/record-demo.cjs` and `scripts/encode-demo.py` (steps at the top of
   each file). `scripts/og-image.cjs` regenerates the preview image.
-- **Lab cards** link to `VITE_WORKSPACE_URL#/lab/<id>`. The workspace opens a
+- **Lab cards** link to `VITE_WORKSPACE_URL` + `lab/<id>`. The workspace opens a
   fresh copy of that lab, or sends an unknown id to its Learn page.
   `src/labs.test.ts` checks every card id against `src/model/examples.ts`
   when the workspace source is next to this folder.

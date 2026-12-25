@@ -11,7 +11,7 @@ let repo: MemoryProgress;
 beforeEach(() => {
   repo = new MemoryProgress();
   resetProblemStore(repo);
-  location.hash = '#/problems';
+  history.replaceState(null, '', '/problems');
 });
 afterEach(cleanup);
 
@@ -62,7 +62,7 @@ describe('Problems page', () => {
     for (const p of PROBLEMS.slice(1)) await repo.put({ ...emptyProgress(p.slug, 1), solved: true, best: 1 });
     await renderPage();
     fireEvent.click(screen.getByRole('button', { name: /Random/ }));
-    expect(location.hash).toBe(`#/problems/${PROBLEMS[0].slug}`);
+    expect(location.pathname).toBe(`/problems/${PROBLEMS[0].slug}`);
   });
 
   it('Ctrl+K focuses the search', async () => {

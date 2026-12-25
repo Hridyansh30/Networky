@@ -71,4 +71,4 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
 export const newSubmissionId = () => crypto.randomUUID();
 
 /** Where the sign-in button goes: GitHub, then back to this page. */
-export const signInUrl = (returnTo: string = `/${location.hash}`) => `${API}/auth/github/start?return=${encodeURIComponent(returnTo)}`;
+export const signInUrl = (returnTo: string = location.pathname + location.search) => `${API}/auth/github/start?return=${encodeURIComponent(returnTo)}`;

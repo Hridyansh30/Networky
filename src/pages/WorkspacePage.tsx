@@ -25,7 +25,7 @@ export function WorkspacePage({ projectId }: { projectId?: string }) {
     if (useProjectStore.getState().problem) useProjectStore.getState().newProject();
   }, []);
 
-  // #/workspace/<id>: load that saved project unless it is already open.
+  // /workspace/<id>: load that saved project unless it is already open.
   useEffect(() => {
     if (!projectId || projectId === currentId) return;
     useProjectStore

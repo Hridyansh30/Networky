@@ -198,6 +198,11 @@ Only the repo owner can do these. About 20 minutes. Do them in this order.
 - No `WORKSPACE_URL` needed any more: the landing page's buttons point one
   folder up (`../`), at the site they are part of.
 
+- `SITE_URL` (optional) = the site's live address, e.g.
+  `https://networky.pages.dev`. Adds `sitemap.xml` and canonical links to
+  the prerendered problem pages, so search engines find every problem.
+  Must be https. Then add the sitemap in Google Search Console (free).
+
 - `LANDING_URL` (optional) = the landing page's live URL, e.g.
   `https://networky.pages.dev/welcome/`. Adds link-preview images (og:image).
   Must be https.

@@ -16,7 +16,7 @@ export interface Exercise {
 }
 
 export interface Example {
-  /** Stable URL id for deep links: #/lab/<id>. Never rename one; links in the wild use it. */
+  /** Stable URL id for deep links: /lab/<id>. Never rename one; links in the wild use it. */
   id: string;
   name: string;
   description: string;

@@ -36,19 +36,19 @@ describe('signed-in hint for the front door', () => {
 });
 
 describe('sign-in return path', () => {
-  const returnOf = (hash: string) => {
+  const returnOf = (pathname: string, search = '') => {
     const assign = vi.fn();
-    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, hash, assign } as Location);
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, pathname, search, assign } as Location);
     useAccountStore.getState().signIn();
     return decodeURIComponent(new URL(assign.mock.calls[0][0] as string, 'http://x').searchParams.get('return') ?? '');
   };
 
   it('comes back to the page it started from', () => {
-    expect(returnOf('#/problems/first-ping')).toBe('/#/problems/first-ping');
+    expect(returnOf('/problems/first-ping')).toBe('/problems/first-ping');
+    expect(returnOf('/drills/mac-table', '?level=2')).toBe('/drills/mac-table?level=2');
   });
 
   it('comes back to the problems from the bare address, never to the front door', () => {
-    expect(returnOf('')).toBe('/#/problems');
-    expect(returnOf('#/')).toBe('/#/problems');
+    expect(returnOf('/')).toBe('/problems');
   });
 });

@@ -164,7 +164,7 @@ export const authRoutes = new Hono<AppEnv>()
     // A missing or different state means this callback was not started by
     // this browser: an attacker trying to log the victim into the attacker's
     // account ("login CSRF"). Refuse it.
-    if (!state || !verifier || !code || !safeEqual(state, given)) return c.redirect('/#/signin-failed', 302);
+    if (!state || !verifier || !code || !safeEqual(state, given)) return c.redirect('/signin-failed', 302);
     if (!c.env.GITHUB_CLIENT_ID || !c.env.GITHUB_CLIENT_SECRET) throw new ApiError(503, 'not_configured', 'GitHub sign-in is not configured on this server.');
 
     const tokenRes = await c.var.deps.fetch('https://github.com/login/oauth/access_token', {
@@ -179,13 +179,13 @@ export const authRoutes = new Hono<AppEnv>()
       }),
     });
     const token = z.object({ access_token: z.string().min(1).max(512) }).safeParse(await tokenRes.json().catch(() => null));
-    if (!tokenRes.ok || !token.success) return c.redirect('/#/signin-failed', 302);
+    if (!tokenRes.ok || !token.success) return c.redirect('/signin-failed', 302);
 
     const userRes = await c.var.deps.fetch('https://api.github.com/user', {
       headers: { Authorization: `Bearer ${token.data.access_token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'Networky' },
     });
     const gh = githubUser.safeParse(await userRes.json().catch(() => null));
-    if (!userRes.ok || !gh.success) return c.redirect('/#/signin-failed', 302);
+    if (!userRes.ok || !gh.success) return c.redirect('/signin-failed', 302);
     // The GitHub token is not stored: we needed it once, to read the profile.
 
     const userId = await upsertUser(c, {
@@ -197,7 +197,7 @@ export const authRoutes = new Hono<AppEnv>()
       avatarUrl: gh.data.avatar_url?.startsWith('https://avatars.githubusercontent.com/') ? gh.data.avatar_url : null,
     });
     const banned = await c.env.DB.prepare('SELECT banned_at FROM users WHERE id = ?').bind(userId).first<{ banned_at: number | null }>();
-    if (banned?.banned_at) return c.redirect('/#/signin-failed', 302);
+    if (banned?.banned_at) return c.redirect('/signin-failed', 302);
     await createSession(c, userId);
     let path = '/';
     try {

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build && vite build --config vite.worker.config.ts && npm run build:landing",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build && node scripts/prerender.mjs && vite build --config vite.worker.config.ts && npm run build:landing",
     "build:landing": "node scripts/build-landing.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "preview": "vite preview",

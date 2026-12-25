@@ -181,7 +181,7 @@ function OwnerHalf({ own, onVisibility }: { own: OwnProfile; onVisibility(v: Own
   );
 }
 
-/** #/u/<handle>. */
+/** /u/<handle>. */
 export function ProfilePage({ handle }: { handle: string }) {
   const status = useAccountStore((s) => s.status);
   const me = useAccountStore((s) => s.me);

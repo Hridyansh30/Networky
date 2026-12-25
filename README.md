@@ -60,9 +60,10 @@ The engine imports the model and nothing from React. `src/engine/simulation.test
 
 ### What you can do
 
-- **Front door:** like LeetCode, the bare address shows the landing page (`landing/`, built into the site at `/welcome/`) to visitors who are not signed in and the problems to signed-in learners. Links with a route (`#/problems`, `#/lab/<id>`, ...) always open the app. See [landing/README.md](landing/README.md).
-- **Pages:** Problems (the app's default page at `#/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs; on your account when signed in, with this browser as the fallback, otherwise in this browser; a guest's projects move to the account by themselves after sign-in), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
-- **Lab links:** `#/lab/<id>` opens a fresh, unsaved copy of a sample lab in the workspace (ids are the `id` field in `src/model/examples.ts`, e.g. `#/lab/ospf-cheapest-path`). An unknown id goes to Learn; unsaved work is never replaced without asking.
+- **Front door:** like LeetCode, the bare address shows the landing page (`landing/`, built into the site at `/welcome/`) to visitors who are not signed in and the problems to signed-in learners. Any other address (`/problems`, `/lab/<id>`, ...) always opens the app. See [landing/README.md](landing/README.md).
+- **Addresses:** real paths (`/problems/<slug>`), so search engines can index every problem. `npm run build` prerenders a page per problem with its title and statement (`scripts/prerender.mjs`); set `SITE_URL` (https) to add `sitemap.xml` and canonical links. Old `/#/...` links still work: the app moves them to the path.
+- **Pages:** Problems (the app's default page at `/`), Projects (saved networks with thumbnails, star, rename, export, delete, plus sample labs; on your account when signed in, with this browser as the fallback, otherwise in this browser; a guest's projects move to the account by themselves after sign-in), Learn (10 labs filtered by level and topic, each with exercises), and the Workspace.
+- **Lab links:** `/lab/<id>` opens a fresh, unsaved copy of a sample lab in the workspace (ids are the `id` field in `src/model/examples.ts`, e.g. `/lab/ospf-cheapest-path`). An unknown id goes to Learn; unsaved work is never replaced without asking.
 - **Workspace:** device palette and a topology outline on the left, the canvas in the middle, an inspector on the right, and a bottom panel with results, the event list, configuration issues and lab exercises.
 - **Device window:** double-click a device.
   - PC and laptop: **Desktop** (IP Configuration, Command Prompt, Web Browser, Email, Messaging and FTP Client) and **Config** (IP mode DHCP/static, address, subnet mask, MAC, status, IPv6 with SLAAC, gateways, DNS server).
@@ -186,13 +187,13 @@ Write a function from `{ topology, layout, name }` to `{ fileName, mime, text, n
 
 Networky is becoming a LeetCode-style place to learn computer networks, with the simulator built in.
 
-- **Problems** (`#/problems`): 36 so far (15 easy, 14 medium, 7 hard) across IP addressing, switching, VLANs, routing, DHCP and DNS, applications, NAT and ACLs, and IPv6. Each one is a start network plus test cases. Fix or configure the network in the normal workspace, press **Run** for the visible tests (free, changes nothing) or **Submit** for all of them, hidden ones included.
+- **Problems** (`/problems`): 36 so far (15 easy, 14 medium, 7 hard) across IP addressing, switching, VLANs, routing, DHCP and DNS, applications, NAT and ACLs, and IPv6. Each one is a start network plus test cases. Fix or configure the network in the normal workspace, press **Run** for the visible tests (free, changes nothing) or **Submit** for all of them, hidden ones included.
 - **Tests fade with difficulty**: easy shows every test, medium hides the configuration checks, hard hides almost everything. Hard problems are randomized, so every attempt is a different network.
 - **Predict problems** give you a finished network and ask what a ping or connection will do. You answer before testing anything; the ping panel only appears once every answer is in. Each answer is final and shows the reason, then **Show me** replays it. The right answer is whatever the simulation does, never a stored value.
 - **Hints** go from the idea to the exact command, three per requirement, each costing 25% of that requirement's points. The **solution** unlocks after solving or three failed submits.
 - **Show me** replays a failed test's traffic in Simulation mode so you can watch where it dies.
 - **XP and levels**: easy 10, medium 20, hard 40 XP, scaled by your best hinted score, once per problem (for a predict problem: by the share you got right on your first attempt). As a guest it is saved in this browser; signed in, it comes from the server (phase 6).
-- **Learn** (`#/learn`) groups problems into stage-wise tracks; **Playground** (`#/playground`) is the free workspace.
+- **Learn** (`/learn`) groups problems into stage-wise tracks; **Playground** (`/playground`) is the free workspace.
 
 Grading runs in a Web Worker with a timeout (`src/grading/gradeClient.ts`), so a looping network never freezes the page. Problems live in `src/problems/catalog/`, one module each, and CI checks every one: the start network must fail, the reference must score 100%, every planted wrong solution must fail (randomized problems on 25 seeds), and for every problem solved on a router or switch the commands its hints quote are typed into the CLI and must pass all tests (`cliSolutions.test.ts`). Progress is stored in its own IndexedDB database and validated on every read. Design and reasons: `docs/grading.md`. Adding a problem: `docs/problems.md`. Features drawn in mockups but not built yet: `docs/deferred.md`.
 
@@ -201,7 +202,7 @@ Grading runs in a Web Worker with a timeout (`src/grading/gradeClient.ts`), so a
 Sign in with GitHub and your progress lives in an account, on any device, and counts on the leaderboard. The rule behind it: **the server never takes the browser's word for a solve.** Run still grades in the browser; Submit sends the network and the server grades it again with the same pure engine, then rebuilds your XP and counts from its own records.
 
 - **Server judge** (`server/`, Hono on Cloudflare Pages Functions, D1): submits, hints, predict answers, the solution and restarts all go through it. Randomized problems get their seed from the server. Hidden test results come back without details.
-- **Leaderboard** (`#/leaderboard`): all time and this week, ranked by XP, ties to whoever got there first.
+- **Leaderboard** (`/leaderboard`): all time and this week, ranked by XP, ties to whoever got there first.
 - **Problems page**: acceptance rate per problem (once 20 learners tried) and the total number of solves.
 - **Submission history** on each problem, and an **account menu** with XP, solved and rank.
 - **One-time import** of the progress saved in this browser: saved networks are graded again, and only those that pass count.
@@ -212,9 +213,9 @@ Free plans only. `npm run dev` runs the app and the API together with a local SQ
 
 ## Phase 7: drills and profiles
 
-- **Drills** (`#/drills`): seven kinds of short, generated questions (subnet ranges, masks and prefixes, same subnet or not, longest prefix match, MAC learning, IPv6 notation, and "will it reach?" over a generated switched network, answered by the simulator). Sets of 10; three right in a row moves you up a level, two wrong moves you down. Every set is reproducible from its link. Where accounts exist, drills need sign-in.
+- **Drills** (`/drills`): seven kinds of short, generated questions (subnet ranges, masks and prefixes, same subnet or not, longest prefix match, MAC learning, IPv6 notation, and "will it reach?" over a generated switched network, answered by the simulator). Sets of 10; three right in a row moves you up a level, two wrong moves you down. Every set is reproducible from its link. Where accounts exist, drills need sign-in.
 - **Practice XP**: signed in, each right answer earns its level in XP, at most 30 a day (UTC). It counts on the weekly board, not on the all-time board or your level. The server draws each set's seed and replays the answers itself.
-- **Profiles** (`#/u/<handle>`, linked from the leaderboard and the account menu): XP, rank, solved problems by difficulty and topic, and an activity calendar by day. The owner also sees a private half (hints, failed submits, acceptance, XP per week, drill practice) and can hide the profile.
+- **Profiles** (`/u/<handle>`, linked from the leaderboard and the account menu): XP, rank, solved problems by difficulty and topic, and an activity calendar by day. The owner also sees a private half (hints, failed submits, acceptance, XP per week, drill practice) and can hide the profile.
 - **Smaller storage**: the judge keeps one passing network per problem and drops failing networks once an attempt passes (the free database holds 500 MB).
 
 Design, privacy rules, the measured free-plan budget and how to add a drill kind: `docs/profiles-and-drills.md`. Run `migrations/0002_phase7.sql` on D1 before deploying (`docs/server-setup.md`).
@@ -222,7 +223,7 @@ Design, privacy rules, the measured free-plan budget and how to add a drill kind
 ## Phase 8: AI tutor and contests
 
 - **AI tutor** (Tutor tab on a problem page, signed in): ask about the problem you are on, 5 questions a day. It sees the statement, your network and your visible test results, never the solution or hidden tests, and it points you at evidence instead of writing the configuration. Runs on Workers AI's free allowance with a daily cap for the whole site. Off on predict problems and inside contests.
-- **Contests** (`#/contests`): a few problems against the clock, graded on the server. Points by difficulty times your best score; ties broken by penalty minutes (time to your best submit plus 5 per submit before it). Randomized problems give every entrant their own network. After a contest ends you can enter it as a virtual contest on the same board. While your time runs, practice hints, solutions and the tutor are locked for those problems. Contest submits give no XP.
+- **Contests** (`/contests`): a few problems against the clock, graded on the server. Points by difficulty times your best score; ties broken by penalty minutes (time to your best submit plus 5 per submit before it). Randomized problems give every entrant their own network. After a contest ends you can enter it as a virtual contest on the same board. While your time runs, practice hints, solutions and the tutor are locked for those problems. Contest submits give no XP.
 
 Design, the free-plan budget, the fairness limits on public problems and how to add a contest: `docs/tutor-and-contests.md`. Run `migrations/0003_phase8.sql` on D1 before deploying, and add the `AI` binding for the tutor (`docs/server-setup.md`).
 

@@ -8,7 +8,7 @@ one. How the tests are run is in [grading.md](grading.md).
 
 | Field | What it is |
 | --- | --- |
-| `slug` | The URL id (`#/problems/<slug>`). Saved progress is keyed by it, so never rename one. |
+| `slug` | The URL id (`/problems/<slug>`). Saved progress is keyed by it, so never rename one. |
 | `version` | Bump it whenever the tests change. A learner's old attempt is then dropped, their solved mark and best score are kept. |
 | `title`, `topic`, `difficulty`, `type` | `topic` must be one of `TOPICS` in `catalog/index.ts`. `type` is `configure`, `troubleshoot` or `predict` (see below). |
 | `statement` | Plain text, rendered as text (never HTML). Say what must be true at the end, not which button to press. |

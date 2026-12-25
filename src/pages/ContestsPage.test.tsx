@@ -90,7 +90,7 @@ describe('Contests pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start the contest/ }));
     await settle();
     expect(posted).toContain('/contests/round-1/start');
-    expect(screen.getByRole('link', { name: 'The missing gateway' }).getAttribute('href')).toBe('#/contests/round-1/missing-gateway');
+    expect(screen.getByRole('link', { name: 'The missing gateway' }).getAttribute('href')).toBe('/contests/round-1/missing-gateway');
     expect(screen.getByText('100 / 100')).toBeTruthy();
     expect(screen.getByText(/left$/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Board' })).toBeTruthy();

@@ -1,6 +1,6 @@
 // Contract test for the "Open lab" cards.
 //
-// Each card links to WORKSPACE_URL#/lab/<id>. The workspace looks the id up
+// Each card links to WORKSPACE_URL + lab/<id>. The workspace looks the id up
 // in its EXAMPLES list (src/model/examples.ts) and sends an unknown id to the
 // Learn page. So a typo here would not crash anything: it would just quietly
 // open the wrong page. This test catches that before a deploy.
@@ -24,7 +24,7 @@ describe('lab cards', () => {
   it('links each card to the workspace deep link for its own id', () => {
     for (const { href, id } of cards) {
       expect(id).toMatch(ID);
-      expect(href).toBe(`__WORKSPACE_URL__#/lab/${id}`);
+      expect(href).toBe(`__WORKSPACE_URL__lab/${id}`);
     }
   });
 
