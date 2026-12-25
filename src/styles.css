@@ -169,7 +169,7 @@ textarea { font-family: var(--font-mono); font-size: var(--fs-sm); width: 100%; 
 .lab-meta { display: flex; gap: var(--space-3); align-items: center; }
 .lab-meta .muted { display: inline-flex; align-items: center; gap: 4px; }
 .level { font-size: var(--fs-xs); font-weight: 600; padding: 3px 9px; border-radius: 999px; }
-.level-beginner { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.level-beginner { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-text); }
 .level-intermediate { background: var(--accent-soft); color: var(--accent); }
 .level-advanced { background: color-mix(in srgb, var(--proto-ospf) 14%, transparent); color: var(--proto-ospf); }
 .topics, .topic-filter { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -204,7 +204,7 @@ button.topic.on { background: var(--c); color: var(--on-accent); border-color: v
 .project-name .field input { border-color: transparent; font-weight: 600; font-size: var(--fs-lg); width: 220px; padding: 6px 8px; background: transparent; }
 .project-name .field input:hover { border-color: var(--border); }
 .save-state { font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
-.save-state.dirty { color: var(--warning); }
+.save-state.dirty { color: var(--warning-text); }
 .topbar-group { display: flex; align-items: center; gap: 2px; padding-left: var(--space-3); border-left: 1px solid var(--border); }
 .mode-switch { display: inline-flex; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
 .mode-switch button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: none; background: transparent; border-radius: 7px; font-weight: var(--fw-medium); color: var(--text-muted); }
@@ -280,7 +280,7 @@ button.topic.on { background: var(--c); color: var(--on-accent); border-color: v
 .inspector-head > .btn { margin-left: auto; }
 .inspector-status { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-5) var(--space-3); }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
-.badge.ok { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--success); }
+.badge.ok { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--success-text); }
 .badge.ok .dot { background: var(--up); }
 .badge.off { background: var(--surface-2); color: var(--text-muted); }
 .inspector-tabs { padding: 0 var(--space-5); }
@@ -386,7 +386,7 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .result span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result b { font-size: var(--fs-xs); }
 .r-success .dot { background: var(--up); }
-.r-success b { color: var(--success); }
+.r-success b { color: var(--success-text); }
 .r-pending .dot { background: var(--accent); }
 .r-unreachable .dot, .r-lost .dot, .r-prohibited .dot, .r-refused .dot, .r-ttl-exceeded .dot { background: var(--down); }
 .r-unreachable b, .r-lost b, .r-prohibited b, .r-refused b, .r-ttl-exceeded b { color: var(--error); }
@@ -400,7 +400,7 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .events-table { flex: 1; overflow-y: auto; }
 .events-table td.info { color: var(--text-muted); }
 .events-empty { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-5); max-width: 560px; }
-.events-empty.ok { color: var(--success); }
+.events-empty.ok { color: var(--success-text); }
 .issues { list-style: none; margin: 0; padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: 6px; height: 100%; overflow-y: auto; }
 .issue { display: flex; align-items: center; gap: var(--space-3); padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .issue span { flex: 1; }
@@ -542,7 +542,8 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .diff-easy { --d: var(--success); }
 .diff-medium { --d: var(--warning); }
 .diff-hard { --d: var(--error); }
-.diff.diff-easy, .diff.diff-medium, .diff.diff-hard { color: var(--d); background: color-mix(in srgb, var(--d) 13%, transparent); }
+/* Text mixed toward --text: the pure success/warning colours on their own tint fail WCAG AA (2.8:1); this is 4.6:1 or better in both themes. */
+.diff.diff-easy, .diff.diff-medium, .diff.diff-hard { color: color-mix(in srgb, var(--d) 62%, var(--text)); background: color-mix(in srgb, var(--d) 13%, transparent); }
 
 .problems-layout { width: min(1440px, 100%); margin: 0 auto; padding: var(--space-6) clamp(16px, 3vw, 40px) 80px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-5); align-items: start; }
 .problems-main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
@@ -580,8 +581,8 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
 .variant-pill { margin-left: var(--space-2); }
 .icon-btn.play { color: var(--accent); background: var(--accent-soft); border-radius: 50%; }
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); }
-.status.solved { color: var(--success); font-weight: var(--fw-medium); }
-.status.attempted { color: var(--warning); }
+.status.solved { color: var(--success-text); font-weight: var(--fw-medium); }
+.status.attempted { color: var(--warning-text); }
 .status.todo { color: var(--text-muted); }
 .table-foot { margin-top: calc(-1 * var(--space-3)); }
 
@@ -861,3 +862,4 @@ a.board-who:hover b { color: var(--accent); }
 .contest-board h2 { font-size: var(--fs-lg); }
 .pill.small-pill { margin-left: 6px; }
 .pill.warn { color: #B45309; border-color: #F59E0B; }
+

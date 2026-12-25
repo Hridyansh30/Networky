@@ -87,7 +87,17 @@ export default defineConfig({
   // where './assets' would point into /problems/assets. So it must be served
   // from the root of its site (it is: one Cloudflare Pages project).
   base: '/',
-
+  build: {
+    rollupOptions: {
+      output: {
+        // Zod and src/zodConfig.ts share one chunk, so z.config({ jitless })
+        // runs before any other chunk builds a schema. Without this, splitting
+        // the pages (App.tsx) put Zod's eval probe ahead of the config, and
+        // the strict CSP reported it. See src/zodConfig.ts.
+        manualChunks: (id) => (/[\\/]node_modules[\\/]zod[\\/]|[\\/]src[\\/]zodConfig\.ts$/.test(id) ? 'zod' : undefined),
+      },
+    },
+  },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'scripts/**/*.test.ts'],
     // The default 5 s is a guard against hangs, not a speed target. UI tests

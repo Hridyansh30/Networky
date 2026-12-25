@@ -23,7 +23,7 @@
   --border: #e3e9f3;
   --border-strong: #cdd6e6;
   --text: #16203a;
-  --text-muted: #64708a;
+  --text-muted: #5d6984; /* 4.7:1 on the accent tint, 5.3:1 on --bg (WCAG AA) */
   --canvas-dot: #dfe5f0;
   --shadow: 0 1px 2px rgba(22, 32, 58, 0.06), 0 4px 16px rgba(22, 32, 58, 0.06);
   --overlay: rgba(22, 32, 58, 0.35);
@@ -52,6 +52,10 @@
   --error: #dc2626;
   --warning: #d97706;
   --success: #16a34a;
+  /* The same colours for small TEXT: the ones above are 2.8:1 on white, under
+     WCAG AA's 4.5:1. Icons and borders keep the brighter ones (3:1 is enough). */
+  --warning-text: #9e5d16;
+  --success-text: #167c45;
 
   /* protocols (packets, pills, legend) */
   --proto-arp: #8b5cf6;
@@ -127,6 +131,8 @@
   --error: #f87171;
   --warning: #fbbf24;
   --success: #4ade80;
+  --warning-text: #fbbf24;
+  --success-text: #4ade80;
   color-scheme: dark;
 }
 
@@ -163,6 +169,8 @@
     --error: #f87171;
     --warning: #fbbf24;
     --success: #4ade80;
+    --warning-text: #fbbf24;
+    --success-text: #4ade80;
     color-scheme: dark;
   }
 }

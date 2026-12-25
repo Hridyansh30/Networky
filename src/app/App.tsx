@@ -1,15 +1,12 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { ContestPage, ContestsPage } from '../pages/ContestsPage';
-import { ContestProblemPage } from '../pages/ContestProblemPage';
 import { DrillSetPage, DrillsPage } from '../pages/DrillsPage';
 import { contestBySlug } from '../contests';
 import { LeaderboardPage } from '../pages/LeaderboardPage';
 import { LearnPage } from '../pages/LearnPage';
-import { ProblemPage } from '../pages/ProblemPage';
 import { ProblemsPage } from '../pages/ProblemsPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ProjectsPage } from '../pages/ProjectsPage';
-import { WorkspacePage } from '../pages/WorkspacePage';
 import { drillKind } from '../drills';
 import { problemBySlug } from '../problems/catalog';
 import { EngineBanner } from '../ui/AccountMenu';
@@ -20,6 +17,13 @@ import { Toast } from '../ui/Toast';
 import { LabLink } from './LabLink';
 import { useRoute, type Route } from './router';
 import { applyTheme } from './theme';
+
+// The pages with the canvas (React Flow) and the full workspace load on
+// demand, so the problem list, the first page most visitors see, does not
+// wait for them. Each is downloaded once, the first time it is opened.
+const ProblemPage = lazy(() => import('../pages/ProblemPage').then((m) => ({ default: m.ProblemPage })));
+const WorkspacePage = lazy(() => import('../pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })));
+const ContestProblemPage = lazy(() => import('../pages/ContestProblemPage').then((m) => ({ default: m.ContestProblemPage })));
 
 function title(route: Route): string {
   switch (route.page) {
@@ -64,7 +68,11 @@ export function App() {
     <>
       <IconDefs />
       {route.page === 'problems' && <ProblemsPage />}
-      {route.page === 'problem' && <ProblemPage key={route.slug} slug={route.slug} />}
+      <Suspense fallback={<p className="page-loading muted">Loading…</p>}>
+        {route.page === 'problem' && <ProblemPage key={route.slug} slug={route.slug} />}
+        {route.page === 'contest-problem' && <ContestProblemPage key={`${route.slug}/${route.problem}`} slug={route.slug} problem={route.problem} />}
+        {route.page === 'workspace' && <WorkspacePage projectId={route.projectId} />}
+      </Suspense>
       {route.page === 'projects' && <ProjectsPage />}
       {route.page === 'learn' && <LearnPage />}
       {route.page === 'leaderboard' && <LeaderboardPage />}
@@ -73,8 +81,6 @@ export function App() {
       {route.page === 'drill' && <DrillSetPage key={`${route.kind}:${route.level}:${route.seed ?? ''}`} kind={route.kind} level={route.level} seed={route.seed} />}
       {route.page === 'contests' && <ContestsPage />}
       {route.page === 'contest' && <ContestPage key={route.slug} slug={route.slug} />}
-      {route.page === 'contest-problem' && <ContestProblemPage key={`${route.slug}/${route.problem}`} slug={route.slug} problem={route.problem} />}
-      {route.page === 'workspace' && <WorkspacePage projectId={route.projectId} />}
       {route.page === 'lab' && <LabLink labId={route.labId} />}
       <ImportBanner />
       <EngineBanner />

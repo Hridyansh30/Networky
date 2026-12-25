@@ -8,7 +8,7 @@
   --muted: #4b5873;
   --accent: #3766f5;
   --accent-hover: #2c55db;
-  --accent-text: #3766f5;
+  --accent-text: #2c55db; /* 5.2:1 on the pill's tint (#3766f5 was 4.1:1, under WCAG AA) */
   --link: #3766f5;
   --link-dot: #3766f5;
   --blob: #e6edff;
