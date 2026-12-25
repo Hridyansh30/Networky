@@ -22,7 +22,7 @@ test('solve a problem, then find it solved after a reload', async ({ page }) => 
   await address.press('Enter');
 
   await page.getByRole('button', { name: 'Submit' }).click();
-  await expect(page.getByText('Accepted. Every test passes.')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^Accepted\. (\d+)\/\1 checks · (\d+)\/\2 pts$/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/This problem now gives you 10 XP/)).toBeVisible();
 
   // Progress and the network survive a reload (IndexedDB).
@@ -42,7 +42,9 @@ test('a hidden test stays hidden on Run and a failing visible test offers Show m
   const problems = watchForProblems(page);
   await page.goto('./problems/static-routes');
   await page.getByRole('button', { name: 'Run' }).click();
-  await expect(page.getByText(/Run: 0 of 2 visible tests pass/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^Run: 0\/2 checks · 0\/\d+ pts \(visible checks\)$/)).toBeVisible({ timeout: 20_000 });
+  // Each check shows the points it earned out of its weight.
+  await expect(page.locator('.test.fail .test-points').first()).toHaveText(/^0\/\d+ pts?$/);
   await expect(page.getByText('Hidden test', { exact: true })).toHaveCount(2);
   await page.getByRole('button', { name: 'Show me' }).first().click();
   await expect(page.getByRole('radio', { name: /Simulation/ })).toHaveAttribute('aria-checked', 'true');

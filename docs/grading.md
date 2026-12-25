@@ -38,6 +38,17 @@ simulated network ("PC1 can ping 10.0.2.5") instead of comparing
 configuration text. Any correct solution passes, including ones the author
 never thought of. Config checks exist only to rule out a shortcut.
 
+**Results read as a rubric: weighted checks with partial points.** Every
+test carries points, so the Tests tab shows "3/5 checks · 14/20 pts", a
+points bar, points per requirement after a Submit, and `earned/points` on
+each check (`src/grading/summary.ts`). A hidden check shows only "Hidden
+test" and its points, never its setup or detail. The points are the raw
+points; hint costs come off per requirement and the verdict says what they
+cost. Partial points are feedback, not a record: XP and "Solved" still need
+every check to pass, because otherwise a learner could bank most of a
+problem's XP with the easy checks and never finish the hard one. Contests
+already score the best fraction of points, so they show the same line.
+
 **Checks are plugins.** One file per kind in `src/grading/checks/`, listed in
 `checks/index.ts`, the same pattern as engine protocols. A check has a strict
 zod schema for its params (an unknown key is an error in the problem, caught

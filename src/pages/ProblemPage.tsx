@@ -8,6 +8,7 @@ import { href, navigate } from '../app/router';
 import { registry } from '../grading/checks';
 import { OUTCOME_WORDS, type Expectation } from '../grading/checks/common';
 import { HINT_COST } from '../grading/hints';
+import { pts, summarize, summaryLine } from '../grading/summary';
 import type { TestCase, TestResult } from '../grading/types';
 import { ensureProblem } from '../store/privateProblems';
 import type { PredictQuestion } from '../problems/predict';
@@ -438,10 +439,8 @@ function QuestionCard({ n, q, chosen, actual, canReplay }: { n: number; q: Predi
 function TestsTab({ v }: { v: Variant }) {
   const report = useProblemStore((s) => s.report);
   const error = useProblemStore((s) => s.error);
-  const progress = useProblemStore((s) => s.progress[v.slug]);
   const byId = new Map((report?.tests ?? []).map((t) => [t.id, t]));
   const shownCount = v.tests.filter((t) => visibilityOf(t, v.difficulty, CHECKS) === 'shown').length;
-  const solvedNow = report?.scope === 'submit' && report.score === report.max;
 
   return (
     <div className="tests-tab">
@@ -450,39 +449,11 @@ function TestsTab({ v }: { v: Variant }) {
           <Icon.Alert size={16} /> {error}
         </div>
       )}
-      {report && (
-        <div className={`verdict ${solvedNow ? 'pass' : 'fail'}`} role="status">
-          {report.scope === 'run' ? (
-            <>
-              <b>
-                Run: {report.tests.filter((t) => t.pass).length} of {report.tests.length} visible tests pass
-              </b>
-              <span className="small">Hidden tests only run on Submit.</span>
-            </>
-          ) : solvedNow ? (
-            <>
-              <b>Accepted. Every test passes.</b>
-              <span className="small">
-                Score {progress?.last?.score ?? report.score}/{progress?.last?.max ?? report.max} after hints.{' '}
-                {progress?.solutionFirst ? 'No XP: the solution was opened before solving.' : `This problem now gives you ${problemXp({ difficulty: v.difficulty, best: progress?.best ?? 0, solutionFirst: false })} XP.`}
-              </span>
-            </>
-          ) : (
-            <>
-              <b>
-                {report.tests.filter((t) => t.pass).length} of {report.tests.length} tests pass
-              </b>
-              <span className="small">
-                Score {report.score}/{report.max}. Fix the failing tests and submit again.
-              </span>
-            </>
-          )}
-        </div>
-      )}
+      {report && <Verdict v={v} />}
       {report?.networkError && <div className="callout error">{report.networkError}</div>}
       {!report && (
         <p className="muted small">
-          {shownCount} of {v.tests.length} tests are visible. Press Run to check them.
+          {shownCount} of {v.tests.length} checks are visible, worth {v.tests.reduce((n, t) => n + (visibilityOf(t, v.difficulty, CHECKS) === 'shown' ? t.points : 0), 0)} of {v.tests.reduce((n, t) => n + t.points, 0)} pts. Press Run to check them.
         </p>
       )}
       <ol className="test-list">
@@ -491,6 +462,48 @@ function TestsTab({ v }: { v: Variant }) {
         ))}
       </ol>
       <SubmissionHistory slug={v.slug} />
+    </div>
+  );
+}
+
+/** The grade as a rubric: checks passed, weighted points, and points per requirement. */
+export function Verdict({ v }: { v: Variant }) {
+  const report = useProblemStore((s) => s.report)!;
+  const progress = useProblemStore((s) => s.progress[v.slug]);
+  const sum = summarize(report);
+  const solvedNow = report.scope === 'submit' && report.score === report.max;
+  // After a submit, `last` is that submit's score with hint costs taken off.
+  const hinted = report.scope === 'submit' ? progress?.last : undefined;
+  const hintCost = hinted && hinted.max === sum.points && hinted.score < sum.earned ? sum.earned - hinted.score : 0;
+  const percent = sum.points ? Math.round((sum.earned / sum.points) * 100) : 0;
+  return (
+    <div className={`verdict ${solvedNow ? 'pass' : 'fail'}`} role="status">
+      <b>{report.scope === 'run' ? `Run: ${summaryLine(sum)} (visible checks)` : solvedNow ? `Accepted. ${summaryLine(sum)}` : summaryLine(sum)}</b>
+      <div className="score-meter" aria-hidden="true">
+        <span style={{ width: `${percent}%` }} />
+      </div>
+      <span className="small">
+        {report.scope === 'run'
+          ? 'Hidden checks only run on Submit.'
+          : solvedNow
+            ? progress?.solutionFirst
+              ? 'No XP: the solution was opened before solving.'
+              : `This problem now gives you ${problemXp({ difficulty: v.difficulty, best: progress?.best ?? 0, solutionFirst: false })} XP.`
+            : 'Partial points show how close you are. XP comes once every check passes.'}
+        {hintCost > 0 && ` Hints cost ${hintCost} ${pts(hintCost)}: ${hinted!.score}/${hinted!.max} counts.`}
+      </span>
+      {report.scope === 'submit' && report.requirements.length > 1 && (
+        <ul className="requirement-points">
+          {report.requirements.map((r) => (
+            <li key={r.id} className={r.earned === r.max ? 'ok' : r.earned ? 'part' : 'bad'}>
+              <span>{v.requirements.find((x) => x.id === r.id)?.text ?? r.id}</span>
+              <span>
+                {r.earned}/{r.max} {pts(r.max)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -512,7 +525,9 @@ export function TestRow({ t, shown, result }: { t: TestCase; shown: boolean; res
               <Icon.Lock size={13} /> Hidden test
             </span>
           )}
-          <span className="test-points">{t.points} pt</span>
+          <span className="test-points">
+            {result ? `${result.earned}/${t.points}` : t.points} {pts(t.points)}
+          </span>
         </div>
         {shown && result && !result.pass && <p className="test-detail">{result.detail}</p>}
         {replay && (

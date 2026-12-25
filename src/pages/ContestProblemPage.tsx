@@ -23,6 +23,7 @@ import { PduModal } from '../ui/workspace/PduModal';
 import { SimDock } from '../ui/workspace/SimDock';
 import { clock, useServerNow } from './ContestsPage';
 import { CHECKS, TestRow } from './ProblemPage';
+import { summarize, summaryLine } from '../grading/summary';
 import { DifficultyPill } from './ProblemsPage';
 import { useWorkspaceShortcuts } from './WorkspacePage';
 import { PhoneTabs, usePhoneView } from '../ui/workspace/PhoneTabs';
@@ -209,7 +210,7 @@ function ContestPanel() {
             )}
             {report && (
               <p className="small">
-                {report.scope === 'submit' ? 'Submitted' : 'Run'}: {report.score}/{report.max}
+                {report.scope === 'submit' ? 'Submitted' : 'Run'}: {summaryLine(summarize(report))}
               </p>
             )}
             <ol className="test-list">

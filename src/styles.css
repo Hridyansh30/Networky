@@ -905,3 +905,15 @@ a.board-who:hover b { color: var(--accent); }
 .chip.warn { color: var(--warning-text); border-color: var(--warning); }
 .drill-choice[aria-pressed='true']:not(.right):not(.wrong) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 @media (max-width: 760px) { .unit-problems { columns: 1; } }
+
+/* Grade as a rubric: points meter and points per requirement */
+.score-meter { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 2px 0; }
+.score-meter > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .3s ease; }
+.verdict.pass .score-meter > span { background: var(--success); }
+.requirement-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-xs); }
+.requirement-points li { display: flex; justify-content: space-between; gap: var(--space-3); padding-left: 10px; border-left: 3px solid var(--border-strong); }
+.requirement-points li.ok { border-left-color: var(--success); }
+.requirement-points li.part { border-left-color: var(--warning); }
+.requirement-points li.bad { border-left-color: var(--error); }
+.requirement-points li > span:last-child { white-space: nowrap; color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .score-meter > span { transition: none; } }
