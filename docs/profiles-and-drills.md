@@ -41,6 +41,20 @@ plan doc: https://claude.ai/artifact/PTcUteTVvTcEjkpseCmb1j
 | `mac-table` | Switching | forward / flood / filter | replaying the prompt text |
 | `ipv6-shorten` | IPv6 | short or full address | an independent RFC 5952 implementation |
 | `will-it-reach` | VLANs | a ping outcome | **the simulator itself** |
+| `delay` | Network Basics | ms, 3 decimals | seconds in floating point (`numericals.test.ts`) |
+| `throughput` | Network Basics | Mbps (and seconds) | the minimum read back from the prompt |
+| `dijkstra` | Routing | a cost or the first hop | Floyd-Warshall on the same graph |
+| `distance-vector` | Routing | a distance or the next hop | the minimum over the neighbours, recomputed |
+| `sliding-window` | Transport | packets sent / discarded | a packet-by-packet sender simulation |
+| `cwnd` | Transport | cwnd and ssthresh | an event-by-event replay of the stated rules |
+| `crc` | Link & Physical | remainder bits (and frame) | polynomial division with BigInt; the frame divides evenly |
+| `shannon` | Link & Physical | kbps, or the SNR needed | the formula, plus "one less is not enough" |
+
+The last eight are the numericals of the course syllabus (`docs/course.md`).
+Where courses disagree on a convention, the question states the rule it
+uses: `cwnd` prints its slow start / Tahoe / Reno rules in the prompt, and
+`delay` says which propagation speed to assume. A question that leaves the
+convention to the reader would mark right answers wrong.
 
 Every kind is tested on thousands of seeds against an **independent oracle**:
 a different method from the generator's (the way a person would do it by
@@ -57,6 +71,12 @@ tools (`inet_aton`, `ping` on several systems) read `010` as octal 8, so the
 address is not the one it looks like. An IPv6 answer that is the right address
 in a non-standard form is wrong, with the reason "same address, but not the
 shortest standard form".
+
+Two formats came with the numericals. `decimal` accepts plain decimals (no
+units, no exponent) and counts an answer right within one unit of the last
+decimal the question asks for, so 0.333 and 0.334 both pass for a third.
+`bits` keeps leading zeros: a CRC remainder of `011` is three bits, and `11`
+is refused with "keep the leading zeros".
 
 ### Practice XP
 

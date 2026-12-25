@@ -12,7 +12,7 @@ export type Level = 1 | 2 | 3;
 export const LEVELS: readonly Level[] = [1, 2, 3];
 
 /** How one answer box is read. Each format has a strict parser in answers.ts. */
-export type FieldFormat = 'ipv4' | 'prefix' | 'mask' | 'ipv6' | 'ipv6-full' | 'integer';
+export type FieldFormat = 'ipv4' | 'prefix' | 'mask' | 'ipv6' | 'ipv6-full' | 'integer' | 'decimal' | 'bits';
 
 export interface InputField {
   id: string;
@@ -20,6 +20,12 @@ export interface InputField {
   format: FieldFormat;
   /** Shown greyed out in the empty box. */
   placeholder?: string;
+  /**
+   * 'decimal' only: the decimals the answer is given to. An answer within one
+   * unit of that last decimal is right (12.34 for 12.345), so a learner who
+   * rounds at a different step is not marked wrong for arithmetic noise.
+   */
+  decimals?: number;
 }
 
 export type DrillQuestion =

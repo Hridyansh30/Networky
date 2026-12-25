@@ -26,8 +26,13 @@ import { stpRoot, unplugged } from './switching';
 import { firstVlan, routerOnAStick, trunkLink, vlanOffice } from './vlans';
 import { wrongVlan } from './wrongVlan';
 
-/** The topic names a problem may use; the chips on the Problems page, in this order. */
-export const TOPICS = ['IP Addressing', 'Switching', 'VLANs', 'Routing', 'DHCP & DNS', 'Applications', 'NAT & ACL', 'IPv6'] as const;
+/**
+ * The topic names a problem or drill may use; the chips on the Problems page,
+ * in this order (a chip shows only once a problem uses its topic). Network
+ * Basics, Transport, Link & Physical and Cloud came with the course units
+ * (docs/course.md) and are used by drills and private problems.
+ */
+export const TOPICS = ['Network Basics', 'IP Addressing', 'Switching', 'VLANs', 'Routing', 'DHCP & DNS', 'Applications', 'Transport', 'NAT & ACL', 'IPv6', 'Link & Physical', 'Cloud'] as const;
 
 export interface Track {
   id: string;

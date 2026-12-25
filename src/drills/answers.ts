@@ -64,6 +64,20 @@ export function parseIPv6Full(text: string): Parsed {
   return ok(t);
 }
 
+/** A plain decimal number: digits, an optional point and more digits. No units, no exponents. */
+export function parseDecimal(text: string): Parsed {
+  const t = text.trim().replace(/,/g, '');
+  if (!/^\d{1,12}(\.\d{1,9})?$/.test(t)) return bad('A number like 12.5 (no units).');
+  return ok(String(Number(t)));
+}
+
+/** A bit string like 0110. Its length matters (a CRC remainder keeps its leading zeros). */
+export function parseBits(text: string): Parsed {
+  const t = text.trim().replace(/\s+/g, '');
+  if (!/^[01]{1,64}$/.test(t)) return bad('Only 0s and 1s, like 0110.');
+  return ok(t);
+}
+
 export function parseField(format: FieldFormat, text: string): Parsed {
   switch (format) {
     case 'ipv4':
@@ -78,5 +92,9 @@ export function parseField(format: FieldFormat, text: string): Parsed {
       return { ok: true, value: text.trim().toLowerCase() };
     case 'ipv6-full':
       return parseIPv6Full(text);
+    case 'decimal':
+      return parseDecimal(text);
+    case 'bits':
+      return parseBits(text);
   }
 }

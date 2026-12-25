@@ -3,6 +3,7 @@ import { registry } from '../../grading/checks';
 import { instantiate } from '../params';
 import { validateSpec } from '../spec';
 import { verifyProblem } from '../verify';
+import { DRILL_KINDS } from '../../drills';
 import { dailyProblem, PROBLEMS, problemBySlug, TOPICS, TRACKS } from '.';
 
 const checks = registry();
@@ -17,7 +18,9 @@ describe('catalog', () => {
     const count = (d: string) => PROBLEMS.filter((p) => p.difficulty === d).length;
     expect([PROBLEMS.length, count('easy'), count('medium'), count('hard')]).toEqual([36, 15, 14, 7]);
     expect(PROBLEMS.filter((p) => p.type === 'predict')).toHaveLength(6);
-    for (const t of TOPICS) expect(PROBLEMS.some((p) => p.topic === t), t).toBe(true);
+    // Every topic is used by an open problem or a drill (the course topics are mostly private problems and drills).
+    // 'Cloud' (AWS VPC, security groups, load balancers) is used by private problems only.
+    for (const t of TOPICS) if (t !== 'Cloud') expect(PROBLEMS.some((p) => p.topic === t) || DRILL_KINDS.some((k) => k.topic === t), t).toBe(true);
   });
 
   it('randomizes most hard problems and explains every problem', () => {

@@ -13,8 +13,33 @@ import { maskCidr } from './kinds/maskCidr';
 import { sameSubnet } from './kinds/sameSubnet';
 import { subnetRange } from './kinds/subnetRange';
 import { willItReach } from './kinds/willItReach';
+import { crc } from './kinds/crc';
+import { cwnd } from './kinds/cwnd';
+import { delay } from './kinds/delay';
+import { distanceVector } from './kinds/distanceVector';
+import { linkState } from './kinds/linkState';
+import { shannon } from './kinds/shannon';
+import { slidingWindow } from './kinds/slidingWindow';
+import { throughput } from './kinds/throughput';
 
-export const DRILL_KINDS: readonly DrillKind[] = [subnetRange, maskCidr, sameSubnet, longestMatch, macTable, ipv6Shorten, willItReach];
+export const DRILL_KINDS: readonly DrillKind[] = [
+  subnetRange,
+  maskCidr,
+  sameSubnet,
+  longestMatch,
+  macTable,
+  ipv6Shorten,
+  willItReach,
+  // The numericals of a computer networks course (docs/course.md).
+  delay,
+  throughput,
+  linkState,
+  distanceVector,
+  slidingWindow,
+  cwnd,
+  crc,
+  shannon,
+];
 
 export function drillKind(id: string): DrillKind | undefined {
   return DRILL_KINDS.find((k) => k.id === id);

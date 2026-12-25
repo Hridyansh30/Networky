@@ -26,6 +26,15 @@ export function checkAnswer(q: DrillQuestion, answer: Readonly<Record<string, st
         if (!correct && same.ok && same.value === expected) fields[f.id].problem = 'Same address, but not the shortest standard form (RFC 5952).';
         continue;
       }
+      if (f.format === 'decimal') {
+        const unit = 10 ** -(f.decimals ?? 0);
+        fields[f.id] = { correct: Math.abs(Number(parsed.value) - Number(expected)) <= unit + 1e-9, expected };
+        continue;
+      }
+      if (f.format === 'bits' && parsed.value.length !== expected.length) {
+        fields[f.id] = { correct: false, expected, problem: `The answer has ${expected.length} bits; keep the leading zeros.` };
+        continue;
+      }
       fields[f.id] = { correct: parsed.value === expected, expected };
     }
   }
